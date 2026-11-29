@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refactor/workshop-1-state-contracts
+      - feature/agentic-workflow-platform-level-2
   pull_request:
     branches:
       - refactor/workshop-1-state-contracts
