@@ -24,3 +24,19 @@ accepted as authoritative merely because a browser supplied them.
 
 This increment defines interfaces only. It does not replace the existing
 Account Opening graph, checkpointer, FastAPI endpoint or AG-UI event stream.
+
+## Workflow registry
+
+`WorkflowRegistry` stores definitions under the exact pair
+`(workflow_id, version)`.
+
+- Duplicate registration of the same pair raises `DuplicateWorkflowError`.
+- Different versions of the same workflow may coexist.
+- `get(workflow_id, version)` requires an exact version and raises
+  `WorkflowNotFoundError` rather than selecting a fallback.
+- The registry stores definitions, not compiled graphs. The runtime is
+  responsible for building/caching graphs with its dependency set.
+
+This is an in-memory registry for the modular-monolith POC. A persistent or
+distributed registry is not required until workflow deployment and
+multi-process lifecycle requirements justify it.
