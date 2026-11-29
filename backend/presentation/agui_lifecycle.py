@@ -135,10 +135,17 @@ def add_platform_agui_endpoint(
         input_data: RunAgentInput,
         request: Request,
     ):
-        if not input_data.thread_id or not input_data.run_id:
+        if not input_data.run_id:
             raise HTTPException(
                 status_code=422,
-                detail="AG-UI thread_id and run_id are required",
+                detail="AG-UI run_id is required",
+            )
+
+        # Match LangGraphAgent's native behaviour: generate a thread ID when
+        # the client omits one, then persist and stream using that same ID.
+        if not input_data.thread_id:
+            input_data = input_data.model_copy(
+                update={"thread_id": str(uuid.uuid4())}
             )
 
         actor_id, tenant_id = resolve_trusted_identity(request)
