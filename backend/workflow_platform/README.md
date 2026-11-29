@@ -80,3 +80,26 @@ must be sourced from trusted server-side identity in shared environments.
 The first tests use a fake graph to verify orchestration contracts without
 changing or requiring the Account Opening graph. Wiring Account Opening as a
 registered definition is a separate integration increment.
+
+## Account Opening registration
+
+`workflow.definition.AccountOpeningWorkflow` is the first business workflow
+registered with the platform. It declares:
+
+- `workflow_id = "account-opening"`
+- `version = "1.0.0"`
+- `state_schema = AccountOpeningState`
+
+Its `build()` delegates to the existing `workflow.graph.build_graph()` and
+maps the generic `WorkflowDependencies` bundle to the existing checkpointer,
+client API and draft API arguments. No Account Opening nodes, state fields or
+routing rules have moved into the platform package.
+
+During application startup, `main.py` registers this definition and resolves
+the compiled graph through `LangGraphWorkflowRuntime.resolve_graph()`. The
+compiled graph is still passed to `LangGraphAgent`, preserving the current
+AG-UI streaming and interrupt behaviour.
+
+`resolve_graph()` is a deliberate bridge for transports that currently need
+the compiled LangGraph object. New channel integrations should prefer the
+runtime's `start()` and `resume()` methods when they own invocation.
