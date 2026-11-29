@@ -7,6 +7,10 @@ from workflow_platform.contracts import (
     WorkflowRuntime,
 )
 from workflow_platform.dependencies import WorkflowDependencies
+from workflow_platform.execution_context import (
+    ExecutionContextRepository,
+    InMemoryExecutionContextRepository,
+)
 from workflow_platform.graph_factory import GraphBuildError, GraphFactory
 from workflow_platform.registry import (
     DuplicateWorkflowError,
@@ -28,6 +32,8 @@ __all__ = [
     "WorkflowExecutionResult",
     "WorkflowRuntime",
     "WorkflowDependencies",
+    "ExecutionContextRepository",
+    "InMemoryExecutionContextRepository",
     "WorkflowRegistry",
     "WorkflowRegistryError",
     "DuplicateWorkflowError",
