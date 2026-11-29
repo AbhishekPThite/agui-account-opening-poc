@@ -1,8 +1,4 @@
-"""Reusable agentic workflow platform contracts.
-
-Business workflow definitions and state schemas live in their own workflow
-packages; this package contains only cross-workflow execution contracts.
-"""
+"""Reusable agentic workflow platform contracts and registry."""
 
 from workflow_platform.contracts import (
     WorkflowContext,
@@ -10,10 +6,20 @@ from workflow_platform.contracts import (
     WorkflowExecutionResult,
     WorkflowRuntime,
 )
+from workflow_platform.registry import (
+    DuplicateWorkflowError,
+    WorkflowNotFoundError,
+    WorkflowRegistry,
+    WorkflowRegistryError,
+)
 
 __all__ = [
     "WorkflowContext",
     "WorkflowDefinition",
     "WorkflowExecutionResult",
     "WorkflowRuntime",
+    "WorkflowRegistry",
+    "WorkflowRegistryError",
+    "DuplicateWorkflowError",
+    "WorkflowNotFoundError",
 ]
