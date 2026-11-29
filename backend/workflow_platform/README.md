@@ -83,8 +83,9 @@ endpoint reports the selected execution-context store.
 - `resume()` reloads context from the repository, resolves the exact workflow
   version, verifies workflow/actor/tenant ownership, updates the latest run
   metadata and then resumes the LangGraph checkpoint.
-- `get_status()` reloads context from the repository and reads the checkpoint,
-  so a new runtime instance can inspect a thread when both stores are durable.
+- `get_status(thread_id, actor_id, tenant_id)` reloads context from the repository,
+  verifies the caller's trusted actor and tenant identity, and reads the checkpoint,
+  so a new runtime instance can inspect an authorized thread when both stores are durable.
 - A thread cannot be resumed using a different workflow ID, version, actor or
   tenant. The browser must not be treated as the source of trusted identity.
 
