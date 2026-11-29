@@ -57,8 +57,8 @@ async def lifespan(app: FastAPI):
         )
         runtime.register(AccountOpeningWorkflow())
 
-        # AG-UI currently owns streaming/invocation. Resolve the graph through
-        # the platform; transport lifecycle integration will persist AG-UI thread context.
+        # The platform resolves the versioned graph; the AG-UI lifecycle
+        # adapter persists trusted thread ownership before delegating streaming.
         graph = runtime.resolve_graph("account-opening", "1.0.0")
         app.state.workflow_registry = registry
         app.state.workflow_runtime = runtime
