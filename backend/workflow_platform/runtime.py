@@ -101,12 +101,11 @@ class LangGraphWorkflowRuntime:
 
         graph = self._graph_factory.get_graph(definition)
         self._threads[context.thread_id] = context
-        try:
-            output = await graph.ainvoke(dict(input), config=self._config(context))
-        except Exception:
-            self._threads.pop(context.thread_id, None)
-            raise
-
+        # Retain the thread association even if invocation raises: the graph
+        # may have checkpointed partial progress before the exception. A caller
+        # must inspect/recover the thread rather than accidentally starting it
+        # again with the same checkpoint identity.
+        output = await graph.ainvoke(dict(input), config=self._config(context))
         status = "INTERRUPTED" if output and "__interrupt__" in output else "COMPLETED"
         return self._result(context, status, output)
 
@@ -117,16 +116,21 @@ class LangGraphWorkflowRuntime:
     ) -> WorkflowExecutionResult:
         definition = self._resolve(context)
         known_context = self._threads.get(context.thread_id)
-        if known_context and (
+        if known_context is None:
+            raise WorkflowExecutionNotFoundError(
+                f"Thread '{context.thread_id}' is not known to this runtime instance"
+            )
+        if (
             known_context.workflow_id != context.workflow_id
             or known_context.workflow_version != context.workflow_version
+            or known_context.actor_id != context.actor_id
+            or known_context.tenant_id != context.tenant_id
         ):
             raise WorkflowContextMismatchError(
-                "A thread cannot be resumed with a different workflow ID/version"
+                "A thread cannot be resumed with a different workflow, actor or tenant"
             )
 
         graph = self._graph_factory.get_graph(definition)
-        self._threads.setdefault(context.thread_id, context)
         output = await graph.ainvoke(
             Command(resume=dict(input)),
             config=self._config(context),
