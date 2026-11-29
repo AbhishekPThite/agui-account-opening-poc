@@ -65,12 +65,15 @@ async def setup_checkpointer() -> Any | None:
     )
     await _pool.open()
     await _pool.wait()
-    # AsyncPostgresSaver captures the active event loop, so construct it here,
-    # not at module import time.
     _saver = AsyncPostgresSaver(_pool)
     await _saver.setup()
     logger.info("Async PostgreSQL LangGraph checkpointer initialized and migrations verified.")
     return _saver
+
+
+def get_checkpointer_pool() -> Any | None:
+    """Expose the initialized pool to infrastructure adapters sharing this database."""
+    return _pool
 
 
 async def close_checkpointer() -> None:
