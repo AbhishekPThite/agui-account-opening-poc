@@ -49,6 +49,17 @@ class LangGraphWorkflowRuntime:
     def register(self, definition: WorkflowDefinition) -> None:
         self._registry.register(definition)
 
+    def resolve_graph(self, workflow_id: str, workflow_version: str) -> Any:
+        """Return the compiled graph for a transport adapter such as AG-UI.
+
+        The adapter owns streaming/invocation in this integration mode; the
+        platform still owns exact definition resolution and graph construction.
+        Other callers should prefer start()/resume() so execution metadata and
+        lifecycle handling remain centralized.
+        """
+        definition = self._registry.get(workflow_id, workflow_version)
+        return self._graph_factory.get_graph(definition)
+
     def _resolve(self, context: WorkflowContext):
         return self._registry.get(context.workflow_id, context.workflow_version)
 
