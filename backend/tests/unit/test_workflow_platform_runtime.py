@@ -109,6 +109,16 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.factory = GraphFactory()
         self.runtime = LangGraphWorkflowRuntime(self.registry, self.factory)
 
+    async def test_resolve_graph_returns_registered_compiled_graph(self):
+        graph = self.runtime.resolve_graph("example", "1.0.0")
+
+        self.assertIs(graph, self.workflow.graph)
+        self.assertIs(
+            self.runtime.resolve_graph("example", "1.0.0"),
+            graph,
+        )
+        self.assertEqual(self.workflow.build_count, 1)
+
     async def test_start_invokes_graph_with_thread_and_platform_metadata(self):
         context = make_context()
 
