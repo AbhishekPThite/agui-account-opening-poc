@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from ag_ui_langgraph import LangGraphAgent, add_langgraph_fastapi_endpoint
+from ag_ui_langgraph import LangGraphAgent
 
 logging.basicConfig(level=logging.INFO)
 
@@ -17,6 +17,7 @@ from infrastructure.execution_context_repository import (
     PostgresExecutionContextRepository,
 )
 from integrations.java.enterprise_api import JavaExperienceApi
+from presentation.agui_lifecycle import add_platform_agui_endpoint
 from workflow.definition import AccountOpeningWorkflow
 from workflow_platform.dependencies import WorkflowDependencies
 from workflow_platform.execution_context import InMemoryExecutionContextRepository
@@ -70,7 +71,14 @@ async def lifespan(app: FastAPI):
             emit_raw_events=False,
             emit_interrupt_outcome=True,
         )
-        add_langgraph_fastapi_endpoint(app, agui_agent, path="/agent")
+        add_platform_agui_endpoint(
+            app,
+            agui_agent,
+            execution_context_repository,
+            workflow_id="account-opening",
+            workflow_version="1.0.0",
+            path="/agent",
+        )
         yield
     finally:
         await client_api.close()
