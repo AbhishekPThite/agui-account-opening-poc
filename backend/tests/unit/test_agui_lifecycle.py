@@ -1,8 +1,12 @@
 import unittest
+from unittest.mock import patch
+
+from starlette.requests import Request
 
 from presentation.agui_lifecycle import (
     AguiExecutionContextConflict,
     persist_agui_execution_context,
+    resolve_trusted_identity,
 )
 from workflow_platform.execution_context import InMemoryExecutionContextRepository
 
@@ -19,6 +23,61 @@ class AguiLifecyclePersistenceTests(unittest.IsolatedAsyncioTestCase):
             "tenant_id": "wealth",
             "correlation_id": "corr-1",
         }
+
+
+    def _request(self):
+        return Request(
+            {
+                "type": "http",
+                "method": "POST",
+                "path": "/agent",
+                "headers": [],
+                "query_string": b"",
+            }
+        )
+
+    def test_identity_comes_from_backend_principal(self):
+        request = self._request()
+        request.state.principal = {
+            "actor_id": "authenticated-advisor",
+            "tenant_id": "authenticated-tenant",
+        }
+
+        self.assertEqual(
+            resolve_trusted_identity(request),
+            ("authenticated-advisor", "authenticated-tenant"),
+        )
+
+    def test_identity_can_come_from_upstream_auth_state_fields(self):
+        request = self._request()
+        request.state.actor_id = "advisor-from-middleware"
+        request.state.tenant_id = "tenant-from-middleware"
+
+        self.assertEqual(
+            resolve_trusted_identity(request),
+            ("advisor-from-middleware", "tenant-from-middleware"),
+        )
+
+    def test_development_identity_requires_explicit_opt_in(self):
+        request = self._request()
+        environment = {
+            "AGUI_DEV_IDENTITY_ENABLED": "true",
+            "AGUI_DEV_ACTOR_ID": "local-advisor",
+            "AGUI_DEV_TENANT_ID": "local-tenant",
+        }
+        with patch.dict("os.environ", environment, clear=False):
+            self.assertEqual(
+                resolve_trusted_identity(request),
+                ("local-advisor", "local-tenant"),
+            )
+
+    def test_missing_trusted_identity_is_rejected_by_default(self):
+        request = self._request()
+        with patch.dict("os.environ", {"AGUI_DEV_IDENTITY_ENABLED": "false"}):
+            with self.assertRaises(Exception) as raised:
+                resolve_trusted_identity(request)
+
+        self.assertEqual(getattr(raised.exception, "status_code", None), 401)
 
     async def test_first_agui_run_creates_execution_context(self):
         context = await persist_agui_execution_context(
