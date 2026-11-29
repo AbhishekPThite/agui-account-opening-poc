@@ -183,6 +183,11 @@ def add_platform_agui_endpoint(
             graph=agent.graph,
             description=agent.description,
             config=run_config,
+            enable_legacy_on_interrupt_event=agent.enable_legacy_on_interrupt_event,
+            emit_interrupt_outcome=agent.emit_interrupt_outcome,
+            emit_raw_events=agent.emit_raw_events,
+            emit_subagent_events=agent.emit_subagent_events,
+            subagent_visibility=agent.subagent_visibility,
         )
         encoder = EventEncoder(accept=request.headers.get("accept"))
 
