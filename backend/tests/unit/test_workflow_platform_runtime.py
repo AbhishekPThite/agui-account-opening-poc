@@ -1,0 +1,175 @@
+import unittest
+from types import SimpleNamespace
+
+from langgraph.types import Command
+
+from workflow_platform.contracts import WorkflowContext
+from workflow_platform.dependencies import WorkflowDependencies
+from workflow_platform.graph_factory import GraphBuildError, GraphFactory
+from workflow_platform.registry import WorkflowRegistry
+from workflow_platform.runtime import (
+    LangGraphWorkflowRuntime,
+    WorkflowContextMismatchError,
+    WorkflowExecutionNotFoundError,
+    WorkflowThreadConflictError,
+)
+
+
+class FakeGraph:
+    def __init__(self):
+        self.invocations = []
+        self.snapshot = SimpleNamespace(values={"answer": 42}, next=(), tasks=())
+
+    async def ainvoke(self, input, config):
+        self.invocations.append((input, config))
+        if isinstance(input, Command):
+            return {"resumed": input.resume}
+        return {"received": input}
+
+    async def aget_state(self, config):
+        self.last_state_config = config
+        return self.snapshot
+
+
+class FakeWorkflow:
+    workflow_id = "example"
+    version = "1.0.0"
+    state_schema = dict
+
+    def __init__(self, graph=None):
+        self.graph = graph or FakeGraph()
+        self.build_count = 0
+        self.received_dependencies = None
+
+    def build(self, dependencies):
+        self.build_count += 1
+        self.received_dependencies = dependencies
+        return self.graph
+
+
+def make_context(**overrides):
+    values = {
+        "workflow_id": "example",
+        "workflow_version": "1.0.0",
+        "thread_id": "thread-1",
+        "run_id": "run-1",
+        "actor_id": "advisor-1",
+        "tenant_id": "wealth",
+        "correlation_id": "corr-1",
+    }
+    values.update(overrides)
+    return WorkflowContext(**values)
+
+
+class GraphFactoryTests(unittest.TestCase):
+    def test_builds_graph_once_per_workflow_version(self):
+        workflow = FakeWorkflow()
+        factory = GraphFactory()
+
+        first = factory.get_graph(workflow)
+        second = factory.get_graph(workflow)
+
+        self.assertIs(first, second)
+        self.assertEqual(workflow.build_count, 1)
+
+    def test_passes_explicit_dependencies_to_definition(self):
+        dependencies = WorkflowDependencies(services={"client_api": object()})
+        workflow = FakeWorkflow()
+        factory = GraphFactory(dependencies)
+
+        factory.get_graph(workflow)
+
+        self.assertIs(workflow.received_dependencies, dependencies)
+
+    def test_rejects_non_executable_graph(self):
+        class InvalidWorkflow(FakeWorkflow):
+            def build(self, dependencies):
+                return object()
+
+        with self.assertRaises(GraphBuildError):
+            GraphFactory().get_graph(InvalidWorkflow())
+
+    def test_invalidate_and_clear_drop_cached_graphs(self):
+        workflow = FakeWorkflow()
+        factory = GraphFactory()
+        factory.get_graph(workflow)
+
+        self.assertTrue(factory.invalidate("example", "1.0.0"))
+        self.assertFalse(factory.invalidate("example", "1.0.0"))
+        factory.get_graph(workflow)
+        factory.clear()
+        self.assertEqual(workflow.build_count, 2)
+
+
+class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.registry = WorkflowRegistry()
+        self.workflow = FakeWorkflow()
+        self.registry.register(self.workflow)
+        self.factory = GraphFactory()
+        self.runtime = LangGraphWorkflowRuntime(self.registry, self.factory)
+
+    async def test_start_invokes_graph_with_thread_and_platform_metadata(self):
+        context = make_context()
+
+        result = await self.runtime.start("example", context, {"question": "hello"})
+
+        self.assertEqual(result.status, "COMPLETED")
+        self.assertEqual(result.output, {"received": {"question": "hello"}})
+        input_value, config = self.workflow.graph.invocations[0]
+        self.assertEqual(input_value, {"question": "hello"})
+        self.assertEqual(config["configurable"]["thread_id"], "thread-1")
+        self.assertEqual(config["metadata"]["workflow_id"], "example")
+        self.assertEqual(config["metadata"]["workflow_version"], "1.0.0")
+        self.assertEqual(config["metadata"]["correlation_id"], "corr-1")
+
+    async def test_start_rejects_workflow_id_context_mismatch(self):
+        with self.assertRaises(WorkflowContextMismatchError):
+            await self.runtime.start("lending", make_context(), {})
+
+    async def test_start_rejects_reusing_a_thread(self):
+        context = make_context()
+        await self.runtime.start("example", context, {})
+
+        with self.assertRaises(WorkflowThreadConflictError):
+            await self.runtime.start("example", context, {})
+
+    async def test_resume_uses_langgraph_command_resume(self):
+        context = make_context()
+        result = await self.runtime.resume(context, {"approved": True})
+
+        self.assertEqual(result.status, "COMPLETED")
+        command, config = self.workflow.graph.invocations[0]
+        self.assertIsInstance(command, Command)
+        self.assertEqual(command.resume, {"approved": True})
+        self.assertEqual(config["configurable"]["thread_id"], "thread-1")
+
+    async def test_status_reads_checkpoint_snapshot(self):
+        context = make_context()
+        await self.runtime.start("example", context, {})
+
+        result = await self.runtime.get_status("thread-1")
+
+        self.assertEqual(result.status, "COMPLETED")
+        self.assertEqual(result.output, {"answer": 42})
+
+    async def test_status_reports_interrupted_snapshot(self):
+        context = make_context()
+        await self.runtime.start("example", context, {})
+        self.workflow.graph.snapshot = SimpleNamespace(
+            values={"pending": True},
+            next=("approval",),
+            tasks=(SimpleNamespace(interrupts=(object(),)),),
+        )
+
+        result = await self.runtime.get_status("thread-1")
+
+        self.assertEqual(result.status, "INTERRUPTED")
+
+    async def test_status_rejects_unknown_thread(self):
+        with self.assertRaises(WorkflowExecutionNotFoundError):
+            await self.runtime.get_status("unknown-thread")
+
+
+if __name__ == "__main__":
+    unittest.main()
