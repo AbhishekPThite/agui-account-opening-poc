@@ -20,7 +20,9 @@ The LangGraph checkpointer stores graph state. The platform execution-context re
 - `CHECKPOINTER_BACKEND=memory` uses in-memory checkpoint and execution-context stores. This is suitable for local development only; process restart loses both.
 - `CHECKPOINTER_BACKEND=postgres` with `DATABASE_URL` enables the PostgreSQL LangGraph checkpointer and the durable `workflow_execution_contexts` metadata table. Both share the same async connection pool.
 
-The existing AG-UI endpoint still invokes the compiled graph directly. Its transport lifecycle has not yet been connected to runtime `start()/resume()`, so the repository currently supports platform-runtime executions and is not yet end-to-end AG-UI session recovery.
+The AG-UI endpoint is mounted through `presentation/agui_lifecycle.py`. It persists each AG-UI thread's workflow/version, trusted actor/tenant ownership, latest protocol run ID and correlation ID before streaming. Graph state and interrupts remain in the LangGraph checkpointer, and `LangGraphAgent` continues to own AG-UI streaming and resume semantics. This adapter does not yet route graph execution through the platform runtime's `start()/resume()` methods.
+
+The adapter requires trusted identity on `request.state.principal` (with `actor_id` and `tenant_id`) or explicit `request.state.actor_id` / `request.state.tenant_id` values populated by authentication middleware. For local POC only, set `AGUI_DEV_IDENTITY_ENABLED=true` and optionally `AGUI_DEV_ACTOR_ID` / `AGUI_DEV_TENANT_ID`. Never enable the development fallback in shared or production environments.
 
 ## Tests
 
