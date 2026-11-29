@@ -5,7 +5,6 @@ from typing import Any
 
 from workflow.state import AccountOpeningState
 from workflow.graph import build_graph
-from workflow_platform.contracts import WorkflowDefinition
 from workflow_platform.dependencies import WorkflowDependencies
 
 
