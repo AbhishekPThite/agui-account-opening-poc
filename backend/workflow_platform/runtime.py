@@ -1,7 +1,7 @@
 """LangGraph-backed implementation of the platform workflow runtime."""
 from __future__ import annotations
 
-from typing import Any, Dict, Mapping
+from typing import Any, Mapping
 
 from langgraph.types import Command
 
@@ -9,6 +9,10 @@ from workflow_platform.contracts import (
     WorkflowContext,
     WorkflowDefinition,
     WorkflowExecutionResult,
+)
+from workflow_platform.execution_context import (
+    ExecutionContextRepository,
+    InMemoryExecutionContextRepository,
 )
 from workflow_platform.graph_factory import GraphFactory
 from workflow_platform.registry import WorkflowRegistry
@@ -23,28 +27,31 @@ class WorkflowContextMismatchError(WorkflowRuntimeError):
 
 
 class WorkflowThreadConflictError(WorkflowRuntimeError):
-    """Raised when a thread is started more than once in one runtime instance."""
+    """Raised when a thread is started more than once."""
 
 
 class WorkflowExecutionNotFoundError(WorkflowRuntimeError):
-    """Raised when this runtime cannot resolve a thread for status inspection."""
+    """Raised when no persisted context or checkpoint exists for a thread."""
 
 
 class LangGraphWorkflowRuntime:
-    """Execute registered workflow definitions through compiled LangGraph graphs.
+    """Execute registered workflows using persisted platform execution metadata.
 
-    The runtime owns graph resolution and execution metadata. It does not
-    inspect or mutate workflow-specific state fields.
+    The repository is authoritative for thread ownership and workflow version.
+    LangGraph remains authoritative for the workflow graph checkpoint itself.
     """
 
     def __init__(
         self,
         registry: WorkflowRegistry,
         graph_factory: GraphFactory,
+        execution_context_repository: ExecutionContextRepository | None = None,
     ) -> None:
         self._registry = registry
         self._graph_factory = graph_factory
-        self._threads: Dict[str, WorkflowContext] = {}
+        self._execution_contexts = (
+            execution_context_repository or InMemoryExecutionContextRepository()
+        )
 
     def register(self, definition: WorkflowDefinition) -> None:
         self._registry.register(definition)
@@ -54,8 +61,8 @@ class LangGraphWorkflowRuntime:
 
         The adapter owns streaming/invocation in this integration mode; the
         platform still owns exact definition resolution and graph construction.
-        Other callers should prefer start()/resume() so execution metadata and
-        lifecycle handling remain centralized.
+        Other callers should prefer start()/resume() so lifecycle metadata is
+        persisted and authorization checks are applied centrally.
         """
         definition = self._registry.get(workflow_id, workflow_version)
         return self._graph_factory.get_graph(definition)
@@ -65,7 +72,6 @@ class LangGraphWorkflowRuntime:
 
     @staticmethod
     def _config(context: WorkflowContext) -> dict[str, Any]:
-        """Map platform context to LangGraph's thread and run metadata."""
         return {
             "configurable": {"thread_id": context.thread_id},
             "metadata": {
@@ -93,6 +99,21 @@ class LangGraphWorkflowRuntime:
             output=dict(output or {}),
         )
 
+    @staticmethod
+    def _assert_same_owner(
+        persisted: WorkflowContext,
+        supplied: WorkflowContext,
+    ) -> None:
+        if (
+            persisted.workflow_id != supplied.workflow_id
+            or persisted.workflow_version != supplied.workflow_version
+            or persisted.actor_id != supplied.actor_id
+            or persisted.tenant_id != supplied.tenant_id
+        ):
+            raise WorkflowContextMismatchError(
+                "A thread cannot be accessed with a different workflow, version, actor or tenant"
+            )
+
     async def start(
         self,
         workflow_id: str,
@@ -104,18 +125,18 @@ class LangGraphWorkflowRuntime:
                 "workflow_id argument must match context.workflow_id"
             )
         definition = self._resolve(context)
-        if context.thread_id in self._threads:
+        graph = self._graph_factory.get_graph(definition)
+
+        # Reserve the thread before invoking the graph. This is atomic in the
+        # repository, preventing duplicate starts across runtime instances.
+        if not await self._execution_contexts.create(context):
             raise WorkflowThreadConflictError(
-                f"Thread '{context.thread_id}' is already known to this runtime; "
+                f"Thread '{context.thread_id}' already has an execution context; "
                 "use resume() to continue it"
             )
 
-        graph = self._graph_factory.get_graph(definition)
-        self._threads[context.thread_id] = context
-        # Retain the thread association even if invocation raises: the graph
-        # may have checkpointed partial progress before the exception. A caller
-        # must inspect/recover the thread rather than accidentally starting it
-        # again with the same checkpoint identity.
+        # Keep the context even when invocation raises: a checkpoint may have
+        # been written before the exception, so blindly restarting is unsafe.
         output = await graph.ainvoke(dict(input), config=self._config(context))
         status = "INTERRUPTED" if output and "__interrupt__" in output else "COMPLETED"
         return self._result(context, status, output)
@@ -125,25 +146,21 @@ class LangGraphWorkflowRuntime:
         context: WorkflowContext,
         input: Mapping[str, Any],
     ) -> WorkflowExecutionResult:
+        # Exact registry resolution prevents silently resuming on another version.
         definition = self._resolve(context)
-        known_context = self._threads.get(context.thread_id)
-        if known_context is None:
+        persisted = await self._execution_contexts.get(context.thread_id)
+        if persisted is None:
             raise WorkflowExecutionNotFoundError(
-                f"Thread '{context.thread_id}' is not known to this runtime instance"
+                f"Thread '{context.thread_id}' has no persisted execution context"
             )
-        if (
-            known_context.workflow_id != context.workflow_id
-            or known_context.workflow_version != context.workflow_version
-            or known_context.actor_id != context.actor_id
-            or known_context.tenant_id != context.tenant_id
-        ):
+        self._assert_same_owner(persisted, context)
+
+        if not await self._execution_contexts.update(context):
             raise WorkflowContextMismatchError(
-                "A thread cannot be resumed with a different workflow, actor or tenant"
+                "Execution context changed while the resume request was being authorized"
             )
 
         graph = self._graph_factory.get_graph(definition)
-        # Record the latest execution attempt for status responses.
-        self._threads[context.thread_id] = context
         output = await graph.ainvoke(
             Command(resume=dict(input)),
             config=self._config(context),
@@ -152,10 +169,10 @@ class LangGraphWorkflowRuntime:
         return self._result(context, status, output)
 
     async def get_status(self, thread_id: str) -> WorkflowExecutionResult:
-        context = self._threads.get(thread_id)
+        context = await self._execution_contexts.get(thread_id)
         if context is None:
             raise WorkflowExecutionNotFoundError(
-                f"Thread '{thread_id}' is not known to this runtime instance"
+                f"Thread '{thread_id}' has no persisted execution context"
             )
 
         definition = self._resolve(context)
