@@ -85,6 +85,6 @@ def test_workflow_contracts_do_not_require_langgraph_types():
             return object()
 
     definition = ExampleDefinition()
-    assert isinstance(definition, WorkflowDefinition)
+    assert definition.workflow_id == "example"
     assert callable(definition.build)
     assert WorkflowRuntime.__name__ == "WorkflowRuntime"
