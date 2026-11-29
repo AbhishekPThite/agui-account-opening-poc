@@ -12,8 +12,12 @@ from infrastructure.checkpointer import (
     close_checkpointer,
     setup_checkpointer,
 )
-from workflow.graph import build_graph
 from integrations.java.enterprise_api import JavaExperienceApi
+from workflow.definition import AccountOpeningWorkflow
+from workflow_platform.dependencies import WorkflowDependencies
+from workflow_platform.graph_factory import GraphFactory
+from workflow_platform.registry import WorkflowRegistry
+from workflow_platform.runtime import LangGraphWorkflowRuntime
 
 
 @asynccontextmanager
@@ -21,7 +25,27 @@ async def lifespan(app: FastAPI):
     saver = await setup_checkpointer()
     client_api = JavaExperienceApi()
     await client_api.start()
-    graph = build_graph(checkpointer_override=saver, client_api=client_api, draft_api=client_api)
+
+    dependencies = WorkflowDependencies(
+        checkpointer=saver,
+        services={
+            "client_api": client_api,
+            "draft_api": client_api,
+        },
+    )
+    registry = WorkflowRegistry()
+    runtime = LangGraphWorkflowRuntime(
+        registry=registry,
+        graph_factory=GraphFactory(dependencies),
+    )
+    runtime.register(AccountOpeningWorkflow())
+
+    # AG-UI currently owns streaming and invocation. Resolve the compiled graph
+    # through the platform so registration and graph construction have one path.
+    graph = runtime.resolve_graph("account-opening", "1.0.0")
+    app.state.workflow_registry = registry
+    app.state.workflow_runtime = runtime
+
     agui_agent = LangGraphAgent(
         name="account-opening-agent",
         graph=graph,
