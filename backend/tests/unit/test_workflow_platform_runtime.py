@@ -5,8 +5,9 @@ from langgraph.types import Command
 
 from workflow_platform.contracts import WorkflowContext
 from workflow_platform.dependencies import WorkflowDependencies
+from workflow_platform.execution_context import InMemoryExecutionContextRepository
 from workflow_platform.graph_factory import GraphBuildError, GraphFactory
-from workflow_platform.registry import WorkflowRegistry
+from workflow_platform.registry import WorkflowNotFoundError, WorkflowRegistry
 from workflow_platform.runtime import (
     LangGraphWorkflowRuntime,
     WorkflowContextMismatchError,
@@ -107,16 +108,18 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.workflow = FakeWorkflow()
         self.registry.register(self.workflow)
         self.factory = GraphFactory()
-        self.runtime = LangGraphWorkflowRuntime(self.registry, self.factory)
+        self.repository = InMemoryExecutionContextRepository()
+        self.runtime = LangGraphWorkflowRuntime(
+            self.registry,
+            self.factory,
+            self.repository,
+        )
 
     async def test_resolve_graph_returns_registered_compiled_graph(self):
         graph = self.runtime.resolve_graph("example", "1.0.0")
 
         self.assertIs(graph, self.workflow.graph)
-        self.assertIs(
-            self.runtime.resolve_graph("example", "1.0.0"),
-            graph,
-        )
+        self.assertIs(self.runtime.resolve_graph("example", "1.0.0"), graph)
         self.assertEqual(self.workflow.build_count, 1)
 
     async def test_start_invokes_graph_with_thread_and_platform_metadata(self):
@@ -132,6 +135,7 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(config["metadata"]["workflow_id"], "example")
         self.assertEqual(config["metadata"]["workflow_version"], "1.0.0")
         self.assertEqual(config["metadata"]["correlation_id"], "corr-1")
+        self.assertEqual(await self.repository.get("thread-1"), context)
 
     async def test_start_rejects_workflow_id_context_mismatch(self):
         with self.assertRaises(WorkflowContextMismatchError):
@@ -144,22 +148,54 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(WorkflowThreadConflictError):
             await self.runtime.start("example", context, {})
 
-    async def test_resume_uses_langgraph_command_resume(self):
+    async def test_resume_uses_langgraph_command_resume_and_updates_run_context(self):
         context = make_context()
-        await self.runtime.start("example", context, {"initial": True})
-        result = await self.runtime.resume(
-            make_context(run_id="run-2"),
-            {"approved": True},
-        )
+        await self.runtime.start("example", context, {})
+        resumed_context = make_context(run_id="run-2", correlation_id="corr-2")
+
+        result = await self.runtime.resume(resumed_context, {"approved": True})
 
         self.assertEqual(result.status, "COMPLETED")
         command, config = self.workflow.graph.invocations[1]
         self.assertIsInstance(command, Command)
         self.assertEqual(command.resume, {"approved": True})
         self.assertEqual(config["configurable"]["thread_id"], "thread-1")
+        self.assertEqual(await self.repository.get("thread-1"), resumed_context)
         latest = await self.runtime.get_status("thread-1")
         self.assertEqual(latest.run_id, "run-2")
 
+    async def test_resume_recovers_after_runtime_recreation(self):
+        context = make_context()
+        await self.runtime.start("example", context, {})
+
+        restarted_runtime = LangGraphWorkflowRuntime(
+            self.registry,
+            self.factory,
+            self.repository,
+        )
+        resumed_context = make_context(run_id="run-after-restart")
+
+        result = await restarted_runtime.resume(
+            resumed_context,
+            {"approved": True},
+        )
+
+        self.assertEqual(result.status, "COMPLETED")
+        self.assertEqual(result.run_id, "run-after-restart")
+        status = await restarted_runtime.get_status("thread-1")
+        self.assertEqual(status.run_id, "run-after-restart")
+
+    async def test_second_runtime_cannot_start_existing_thread(self):
+        context = make_context()
+        await self.runtime.start("example", context, {})
+        another_runtime = LangGraphWorkflowRuntime(
+            self.registry,
+            self.factory,
+            self.repository,
+        )
+
+        with self.assertRaises(WorkflowThreadConflictError):
+            await another_runtime.start("example", context, {})
 
     async def test_resume_rejects_unknown_thread(self):
         with self.assertRaises(WorkflowExecutionNotFoundError):
@@ -175,7 +211,23 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 {"approved": True},
             )
 
-    async def test_status_reads_checkpoint_snapshot(self):
+        with self.assertRaises(WorkflowContextMismatchError):
+            await self.runtime.resume(
+                make_context(tenant_id="another-tenant", run_id="run-2"),
+                {"approved": True},
+            )
+
+    async def test_resume_requires_exact_workflow_version(self):
+        original = make_context()
+        await self.runtime.start("example", original, {})
+
+        with self.assertRaises(WorkflowNotFoundError):
+            await self.runtime.resume(
+                make_context(workflow_version="2.0.0", run_id="run-2"),
+                {"approved": True},
+            )
+
+    async def test_status_reads_persisted_context_and_checkpoint_snapshot(self):
         context = make_context()
         await self.runtime.start("example", context, {})
 
