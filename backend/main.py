@@ -29,48 +29,48 @@ from workflow_platform.runtime import LangGraphWorkflowRuntime
 async def lifespan(app: FastAPI):
     saver = await setup_checkpointer()
     client_api = JavaExperienceApi()
-    await client_api.start()
-
-    if checkpointer_backend() == "postgres":
-        execution_context_repository = PostgresExecutionContextRepository(
-            get_checkpointer_pool()
-        )
-        await execution_context_repository.initialize()
-    else:
-        # Explicitly non-durable development mode; production recovery requires PostgreSQL.
-        execution_context_repository = InMemoryExecutionContextRepository()
-
-    dependencies = WorkflowDependencies(
-        checkpointer=saver,
-        services={
-            "client_api": client_api,
-            "draft_api": client_api,
-        },
-    )
-    registry = WorkflowRegistry()
-    runtime = LangGraphWorkflowRuntime(
-        registry=registry,
-        graph_factory=GraphFactory(dependencies),
-        execution_context_repository=execution_context_repository,
-    )
-    runtime.register(AccountOpeningWorkflow())
-
-    # AG-UI currently owns streaming/invocation. Resolve the graph through the
-    # platform; transport lifecycle integration will persist AG-UI thread context.
-    graph = runtime.resolve_graph("account-opening", "1.0.0")
-    app.state.workflow_registry = registry
-    app.state.workflow_runtime = runtime
-    app.state.execution_context_repository = execution_context_repository
-
-    agui_agent = LangGraphAgent(
-        name="account-opening-agent",
-        graph=graph,
-        description="Wealth account opening assistant",
-        emit_raw_events=False,
-        emit_interrupt_outcome=True,
-    )
-    add_langgraph_fastapi_endpoint(app, agui_agent, path="/agent")
     try:
+        await client_api.start()
+
+        if checkpointer_backend() == "postgres":
+            execution_context_repository = PostgresExecutionContextRepository(
+                get_checkpointer_pool()
+            )
+            await execution_context_repository.initialize()
+        else:
+            # Explicitly non-durable development mode; production recovery requires PostgreSQL.
+            execution_context_repository = InMemoryExecutionContextRepository()
+
+        dependencies = WorkflowDependencies(
+            checkpointer=saver,
+            services={
+                "client_api": client_api,
+                "draft_api": client_api,
+            },
+        )
+        registry = WorkflowRegistry()
+        runtime = LangGraphWorkflowRuntime(
+            registry=registry,
+            graph_factory=GraphFactory(dependencies),
+            execution_context_repository=execution_context_repository,
+        )
+        runtime.register(AccountOpeningWorkflow())
+
+        # AG-UI currently owns streaming/invocation. Resolve the graph through
+        # the platform; transport lifecycle integration will persist AG-UI thread context.
+        graph = runtime.resolve_graph("account-opening", "1.0.0")
+        app.state.workflow_registry = registry
+        app.state.workflow_runtime = runtime
+        app.state.execution_context_repository = execution_context_repository
+
+        agui_agent = LangGraphAgent(
+            name="account-opening-agent",
+            graph=graph,
+            description="Wealth account opening assistant",
+            emit_raw_events=False,
+            emit_interrupt_outcome=True,
+        )
+        add_langgraph_fastapi_endpoint(app, agui_agent, path="/agent")
         yield
     finally:
         await client_api.close()
