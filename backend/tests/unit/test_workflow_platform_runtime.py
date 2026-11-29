@@ -136,13 +136,32 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_resume_uses_langgraph_command_resume(self):
         context = make_context()
-        result = await self.runtime.resume(context, {"approved": True})
+        await self.runtime.start("example", context, {"initial": True})
+        result = await self.runtime.resume(
+            make_context(run_id="run-2"),
+            {"approved": True},
+        )
 
         self.assertEqual(result.status, "COMPLETED")
-        command, config = self.workflow.graph.invocations[0]
+        command, config = self.workflow.graph.invocations[1]
         self.assertIsInstance(command, Command)
         self.assertEqual(command.resume, {"approved": True})
         self.assertEqual(config["configurable"]["thread_id"], "thread-1")
+
+
+    async def test_resume_rejects_unknown_thread(self):
+        with self.assertRaises(WorkflowExecutionNotFoundError):
+            await self.runtime.resume(make_context(), {"approved": True})
+
+    async def test_resume_rejects_different_actor_or_tenant(self):
+        original = make_context()
+        await self.runtime.start("example", original, {})
+
+        with self.assertRaises(WorkflowContextMismatchError):
+            await self.runtime.resume(
+                make_context(actor_id="another-advisor", run_id="run-2"),
+                {"approved": True},
+            )
 
     async def test_status_reads_checkpoint_snapshot(self):
         context = make_context()
