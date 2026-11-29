@@ -3,32 +3,23 @@
 This package contains cross-workflow contracts only. It must not contain
 Account Opening business state, nodes, validation rules or routing.
 
-## v1 contracts
+## Core contracts
 
 - `WorkflowContext`: immutable metadata for a workflow thread and execution.
 - `WorkflowDefinition`: structural interface implemented by each business workflow.
 - `WorkflowExecutionResult`: normalized result returned by the runtime.
 - `WorkflowRuntime`: channel-neutral start, resume and status interface.
+- `ExecutionContextRepository`: async persistence contract for thread ownership
+  and latest execution metadata.
 
 The contracts intentionally do not import LangGraph, FastAPI or AG-UI. The
-first runtime adapter will use LangGraph, while transport-specific event
+first runtime adapter uses LangGraph, while transport-specific event
 translation remains outside these contracts.
-
-## Trust boundary
-
-`actor_id` and `tenant_id` are expected to come from trusted server-side
-authentication/authorization context in shared environments. They must not be
-accepted as authoritative merely because a browser supplied them.
-
-## Current scope
-
-This increment defines interfaces only. It does not replace the existing
-Account Opening graph, checkpointer, FastAPI endpoint or AG-UI event stream.
 
 ## Workflow registry
 
 `WorkflowRegistry` stores definitions under the exact pair
-`(workflow_id, version)`.
+(`workflow_id`, `version`).
 
 - Duplicate registration of the same pair raises `DuplicateWorkflowError`.
 - Different versions of the same workflow may coexist.
@@ -43,43 +34,69 @@ multi-process lifecycle requirements justify it.
 
 ## LangGraph runtime adapter
 
-The runtime implementation is split into three pieces:
+The runtime implementation is split into:
 
 - `WorkflowDependencies`: explicit infrastructure and integration dependency bundle.
 - `GraphFactory`: builds and caches compiled graphs by exact workflow ID/version.
 - `LangGraphWorkflowRuntime`: resolves definitions, invokes graphs, resumes
   using LangGraph `Command(resume=...)`, and reads checkpoint snapshots.
 
-### LangGraph configuration mapping
-
 The runtime maps `WorkflowContext.thread_id` to
 `configurable.thread_id`. Workflow ID/version, run ID, actor, tenant and
-correlation identifiers are attached as run metadata. Actor and tenant values
-must be sourced from trusted server-side identity in shared environments.
+correlation identifiers are attached as LangGraph run metadata. Actor and
+tenant values must be sourced from trusted server-side identity in shared
+environments.
 
-### Current limitations
+## Execution context persistence
 
-- The graph cache and thread-to-context index are process-local.
-- `get_status(thread_id)` works for threads observed by this runtime instance.
-  Cross-process status lookup requires a durable execution-context repository;
-  it is intentionally not simulated by an in-memory map.
-- The runtime does not translate LangGraph events into AG-UI events. The
-  existing AG-UI integration remains unchanged.
-- The runtime does not infer workflow business state or approval policy.
+LangGraph's checkpointer and the platform execution-context repository have
+separate responsibilities:
 
-- `resume()` requires the thread to have been observed by the same runtime
-  instance and verifies the workflow ID/version, actor and tenant association.
-  It does not accept a browser-supplied identity as proof of authorization.
-- If an invocation raises after potentially checkpointing progress, the
-  runtime retains the thread association and prevents a second `start()` on
-  that thread. The caller must inspect/recover it rather than blindly replay.
-- Because the thread index is in memory, resuming after process restart is not
-  supported yet. A durable execution-context repository is a later hardening
-  increment, before multi-process production deployment.
+- LangGraph checkpoint storage persists graph state and pending interrupts.
+- The execution-context repository persists the workflow ID/version, thread
+  ID, latest run ID, actor, tenant and correlation ID needed to locate and
+ authorize that checkpoint.
 
-The first tests use a fake graph to verify orchestration contracts without
-changing or requiring the Account Opening graph. Wiring Account Opening as a
-registered definition is a separate integration increment.
+The repository contract supports atomic thread creation, lookup by thread ID
+and guarded updates of run metadata. Workflow ID, version, actor and tenant
+are immutable for a thread. A duplicate thread creation is rejected, including
+when another runtime instance already created it.
+
+Adapters:
+
+- `InMemoryExecutionContextRepository`: tests and local development only;
+  it is process-local and is not restart durable.
+- `PostgresExecutionContextRepository`: durable adapter using the same
+  psycopg async pool as the LangGraph PostgreSQL checkpointer. It creates the
+  `workflow_execution_contexts` table if absent.
+
+Configure `CHECKPOINTER_BACKEND=postgres` and `DATABASE_URL` to enable both
+PostgreSQL checkpoint storage and durable execution metadata. With the
+`memory` backend, both stores are intentionally non-durable. The health
+endpoint reports the selected execution-context store.
+
+### Recovery and authorization behaviour
+
+- `start()` reserves a thread in the repository before graph invocation.
+  If invocation fails after a possible checkpoint write, the reservation is
+  retained so the same thread cannot be blindly started again.
+- `resume()` reloads context from the repository, resolves the exact workflow
+  version, verifies workflow/actor/tenant ownership, updates the latest run
+  metadata and then resumes the LangGraph checkpoint.
+- `get_status()` reloads context from the repository and reads the checkpoint,
+  so a new runtime instance can inspect a thread when both stores are durable.
+- A thread cannot be resumed using a different workflow ID, version, actor or
+  tenant. The browser must not be treated as the source of trusted identity.
+
+### Current transport boundary
+
+The Account Opening application still passes the compiled graph to
+`LangGraphAgent` so the existing AG-UI streaming and interrupt behaviour
+remain unchanged. That transport currently invokes the graph directly rather
+than calling runtime `start()/resume()`; therefore its sessions are not yet
+registered in the execution-context repository. A later transport-lifecycle
+integration must bridge trusted AG-UI thread/actor/tenant context into the
+platform runtime before claiming end-to-end AG-UI restart recovery.
 
 ## Account Opening registration
 
@@ -99,7 +116,3 @@ During application startup, `main.py` registers this definition and resolves
 the compiled graph through `LangGraphWorkflowRuntime.resolve_graph()`. The
 compiled graph is still passed to `LangGraphAgent`, preserving the current
 AG-UI streaming and interrupt behaviour.
-
-`resolve_graph()` is a deliberate bridge for transports that currently need
-the compiled LangGraph object. New channel integrations should prefer the
-runtime's `start()` and `resume()` methods when they own invocation.
