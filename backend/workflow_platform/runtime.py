@@ -131,6 +131,8 @@ class LangGraphWorkflowRuntime:
             )
 
         graph = self._graph_factory.get_graph(definition)
+        # Record the latest execution attempt for status responses.
+        self._threads[context.thread_id] = context
         output = await graph.ainvoke(
             Command(resume=dict(input)),
             config=self._config(context),
