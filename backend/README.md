@@ -1,7 +1,8 @@
 # Backend layout
 
 - `main.py`: FastAPI application and AG-UI endpoint lifecycle.
-- `workflow/`: LangGraph state contract, node implementations and graph topology.
+- `workflow/`: Account Opening LangGraph state contract, node implementations and graph topology.
+- `workflow_platform/`: reusable, business-neutral workflow execution contracts.
 - `application/`: request extraction/classification, workflow actions and state-update projection.
 - `domain/`: deterministic validation, application assessment and product requirements.
 - `presentation/`: projection of domain/workflow state into the Angular widget contract.
