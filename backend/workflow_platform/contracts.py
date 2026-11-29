@@ -86,6 +86,11 @@ class WorkflowRuntime(Protocol):
         """Resume an existing execution using its persisted thread context."""
         ...
 
-    async def get_status(self, thread_id: str) -> WorkflowExecutionResult:
-        """Return the latest known execution status for a thread."""
+    async def get_status(
+        self,
+        thread_id: str,
+        actor_id: str,
+        tenant_id: str,
+    ) -> WorkflowExecutionResult:
+        """Return status only after checking the caller's trusted ownership identity."""
         ...
