@@ -40,3 +40,33 @@ Account Opening graph, checkpointer, FastAPI endpoint or AG-UI event stream.
 This is an in-memory registry for the modular-monolith POC. A persistent or
 distributed registry is not required until workflow deployment and
 multi-process lifecycle requirements justify it.
+
+## LangGraph runtime adapter
+
+The runtime implementation is split into three pieces:
+
+- `WorkflowDependencies`: explicit infrastructure and integration dependency bundle.
+- `GraphFactory`: builds and caches compiled graphs by exact workflow ID/version.
+- `LangGraphWorkflowRuntime`: resolves definitions, invokes graphs, resumes
+  using LangGraph `Command(resume=...)`, and reads checkpoint snapshots.
+
+### LangGraph configuration mapping
+
+The runtime maps `WorkflowContext.thread_id` to
+`configurable.thread_id`. Workflow ID/version, run ID, actor, tenant and
+correlation identifiers are attached as run metadata. Actor and tenant values
+must be sourced from trusted server-side identity in shared environments.
+
+### Current limitations
+
+- The graph cache and thread-to-context index are process-local.
+- `get_status(thread_id)` works for threads observed by this runtime instance.
+  Cross-process status lookup requires a durable execution-context repository;
+  it is intentionally not simulated by an in-memory map.
+- The runtime does not translate LangGraph events into AG-UI events. The
+  existing AG-UI integration remains unchanged.
+- The runtime does not infer workflow business state or approval policy.
+
+The first tests use a fake graph to verify orchestration contracts without
+changing or requiring the Account Opening graph. Wiring Account Opening as a
+registered definition is a separate integration increment.
