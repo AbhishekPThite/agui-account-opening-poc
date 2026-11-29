@@ -89,15 +89,36 @@ endpoint reports the selected execution-context store.
 - A thread cannot be resumed using a different workflow ID, version, actor or
   tenant. The browser must not be treated as the source of trusted identity.
 
-### Current transport boundary
+### AG-UI lifecycle integration
 
-The Account Opening application still passes the compiled graph to
-`LangGraphAgent` so the existing AG-UI streaming and interrupt behaviour
-remain unchanged. That transport currently invokes the graph directly rather
-than calling runtime `start()/resume()`; therefore its sessions are not yet
-registered in the execution-context repository. A later transport-lifecycle
-integration must bridge trusted AG-UI thread/actor/tenant context into the
-platform runtime before claiming end-to-end AG-UI restart recovery.
+The Account Opening application mounts AG-UI through
+`presentation.agui_lifecycle.add_platform_agui_endpoint()`. This adapter:
+
+- Keeps `LangGraphAgent` responsible for AG-UI event translation, streaming,
+  and LangGraph interrupt/resume semantics.
+- Registers the AG-UI `thread_id` and protocol `run_id` in the execution-context
+  repository before starting the stream.
+- Resolves `actor_id` and `tenant_id` from trusted backend request context.
+  It never accepts these security identities from AG-UI request JSON or
+  `forwardedProps`.
+- Rejects reuse of a thread by a different actor, tenant, workflow or version.
+- Updates the latest run and correlation identifiers for subsequent turns.
+- Injects workflow and identity metadata into the per-request LangGraph run
+  configuration, while creating a fresh agent instance for request isolation.
+
+For local POC use only, a fixed development identity can be enabled explicitly
+with `AGUI_DEV_IDENTITY_ENABLED=true`, `AGUI_DEV_ACTOR_ID` and
+`AGUI_DEV_TENANT_ID`. Do not enable this fallback in shared or production
+environments. Production deployments must populate `request.state.principal`
+(or `request.state.actor_id` and `request.state.tenant_id`) from verified
+authentication middleware.
+
+This persists AG-UI thread ownership and run metadata, and the LangGraph
+PostgreSQL checkpointer continues to persist graph state and interrupts. The
+adapter deliberately leaves actual graph invocation and HITL continuation
+inside `LangGraphAgent`; it does not yet route AG-UI calls through the
+platform runtime's `start()/resume()` methods. A later increment can unify
+that execution path without replacing the AG-UI transport contract.
 
 ## Account Opening registration
 
