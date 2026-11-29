@@ -67,6 +67,16 @@ must be sourced from trusted server-side identity in shared environments.
   existing AG-UI integration remains unchanged.
 - The runtime does not infer workflow business state or approval policy.
 
+- `resume()` requires the thread to have been observed by the same runtime
+  instance and verifies the workflow ID/version, actor and tenant association.
+  It does not accept a browser-supplied identity as proof of authorization.
+- If an invocation raises after potentially checkpointing progress, the
+  runtime retains the thread association and prevents a second `start()` on
+  that thread. The caller must inspect/recover it rather than blindly replay.
+- Because the thread index is in memory, resuming after process restart is not
+  supported yet. A durable execution-context repository is a later hardening
+  increment, before multi-process production deployment.
+
 The first tests use a fake graph to verify orchestration contracts without
 changing or requiring the Account Opening graph. Wiring Account Opening as a
 registered definition is a separate integration increment.
