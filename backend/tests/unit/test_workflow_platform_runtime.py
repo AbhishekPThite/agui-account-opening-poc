@@ -161,7 +161,7 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(command.resume, {"approved": True})
         self.assertEqual(config["configurable"]["thread_id"], "thread-1")
         self.assertEqual(await self.repository.get("thread-1"), resumed_context)
-        latest = await self.runtime.get_status("thread-1")
+        latest = await self.runtime.get_status("thread-1", "advisor-1", "wealth")
         self.assertEqual(latest.run_id, "run-2")
 
     async def test_resume_recovers_after_runtime_recreation(self):
@@ -182,7 +182,7 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result.status, "COMPLETED")
         self.assertEqual(result.run_id, "run-after-restart")
-        status = await restarted_runtime.get_status("thread-1")
+        status = await restarted_runtime.get_status("thread-1", "advisor-1", "wealth")
         self.assertEqual(status.run_id, "run-after-restart")
 
     async def test_second_runtime_cannot_start_existing_thread(self):
@@ -231,7 +231,7 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         context = make_context()
         await self.runtime.start("example", context, {})
 
-        result = await self.runtime.get_status("thread-1")
+        result = await self.runtime.get_status("thread-1", "advisor-1", "wealth")
 
         self.assertEqual(result.status, "COMPLETED")
         self.assertEqual(result.output, {"answer": 42})
@@ -245,13 +245,22 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
             tasks=(SimpleNamespace(interrupts=(object(),)),),
         )
 
-        result = await self.runtime.get_status("thread-1")
+        result = await self.runtime.get_status("thread-1", "advisor-1", "wealth")
 
         self.assertEqual(result.status, "INTERRUPTED")
 
     async def test_status_rejects_unknown_thread(self):
         with self.assertRaises(WorkflowExecutionNotFoundError):
-            await self.runtime.get_status("unknown-thread")
+            await self.runtime.get_status("unknown-thread", "advisor-1", "wealth")
+
+    async def test_status_rejects_different_actor_or_tenant(self):
+        await self.runtime.start("example", make_context(), {})
+
+        with self.assertRaises(WorkflowContextMismatchError):
+            await self.runtime.get_status("thread-1", "another-advisor", "wealth")
+
+        with self.assertRaises(WorkflowContextMismatchError):
+            await self.runtime.get_status("thread-1", "advisor-1", "another-tenant")
 
 
 if __name__ == "__main__":
