@@ -50,7 +50,7 @@ class WorkflowDefinition(Protocol):
         ...
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WorkflowExecutionResult:
     """Normalized result returned by a platform runtime invocation."""
 
