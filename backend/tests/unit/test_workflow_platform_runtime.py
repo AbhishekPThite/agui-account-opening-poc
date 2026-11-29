@@ -147,6 +147,8 @@ class LangGraphWorkflowRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(command, Command)
         self.assertEqual(command.resume, {"approved": True})
         self.assertEqual(config["configurable"]["thread_id"], "thread-1")
+        latest = await self.runtime.get_status("thread-1")
+        self.assertEqual(latest.run_id, "run-2")
 
 
     async def test_resume_rejects_unknown_thread(self):
