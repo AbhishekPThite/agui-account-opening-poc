@@ -168,11 +168,20 @@ class LangGraphWorkflowRuntime:
         status = "INTERRUPTED" if output and "__interrupt__" in output else "COMPLETED"
         return self._result(context, status, output)
 
-    async def get_status(self, thread_id: str) -> WorkflowExecutionResult:
+    async def get_status(
+        self,
+        thread_id: str,
+        actor_id: str,
+        tenant_id: str,
+    ) -> WorkflowExecutionResult:
         context = await self._execution_contexts.get(thread_id)
         if context is None:
             raise WorkflowExecutionNotFoundError(
                 f"Thread '{thread_id}' has no persisted execution context"
+            )
+        if context.actor_id != actor_id or context.tenant_id != tenant_id:
+            raise WorkflowContextMismatchError(
+                "A thread's status cannot be read by a different actor or tenant"
             )
 
         definition = self._resolve(context)
