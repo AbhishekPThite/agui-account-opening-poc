@@ -5,6 +5,49 @@ from application.state_updates import build_state_updates
 
 
 class StateUpdateProjectionTests(unittest.TestCase):
+    def test_chat_capture_of_both_joint_owner_fields_completes_joint_owner_stage(self):
+        extracted = {
+            "ownership": "JOINT",
+            "joint_owner_name": "Jordan Lee",
+            "joint_owner_tax_residency": "Singapore",
+        }
+        actions = classify_workflow_action(
+            extracted, form_submission=False, active_widget="APPLICATION_DASHBOARD"
+        )
+        result = build_state_updates(
+            {"ownership": "JOINT", "product_type": "BROKERAGE"},
+            extracted=extracted,
+            text="Jordan Lee is joint owner and tax resident in Singapore",
+            actions=actions,
+            form_submission=False,
+            assistant_answer="",
+            submitted_risk={},
+            submitted_features={},
+        )
+        self.assertEqual(result["joint_owner_name"], "Jordan Lee")
+        self.assertEqual(result["joint_owner_tax_residency"], "Singapore")
+        self.assertTrue(result["joint_owner_capture_completed"])
+        self.assertFalse(result["conversation_only"])
+
+    def test_chat_capture_of_only_joint_owner_name_keeps_residency_outstanding(self):
+        extracted = {"joint_owner_name": "Jordan Lee"}
+        actions = classify_workflow_action(
+            extracted, form_submission=False, active_widget="APPLICATION_DASHBOARD"
+        )
+        result = build_state_updates(
+            {"ownership": "JOINT"},
+            extracted=extracted,
+            text="Jordan Lee is joint owner",
+            actions=actions,
+            form_submission=False,
+            assistant_answer="",
+            submitted_risk={},
+            submitted_features={},
+        )
+        self.assertEqual(result["joint_owner_name"], "Jordan Lee")
+        self.assertFalse(result["joint_owner_tax_residency"])
+        self.assertFalse(result["joint_owner_capture_completed"])
+
     def test_profile_capture_merges_values_without_mutating_existing_state(self):
         state = {
             "application_data": {"firstName": "Asha"},
