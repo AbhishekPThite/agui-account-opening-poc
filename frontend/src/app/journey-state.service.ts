@@ -71,7 +71,7 @@ export class JourneyStateService {
     const streamed = this.assistantText().at(-1) ?? '';
     const trimmed = streamed.trimStart();
     const isInternalExtraction = trimmed.startsWith('{')
-      || /^Account Opening Copilot\\b/.test(trimmed);
+      || trimmed.startsWith('Account Opening Copilot');
 
     this.chatMessages.update(items => {
       const copy = [...items];
@@ -89,10 +89,12 @@ export class JourneyStateService {
 
   finalizeAssistantMessage(): void {
     const messages = this.chatMessages();
+    const rawAssistantMessages = this.assistantText();
     const lastAdvisorIndex = messages.map(item => item.role).lastIndexOf('advisor');
     const visible: ChatMessage[] = [];
     const extracted: Record<string, unknown> = {};
     let suppressedCount = 0;
+    let assistantIndex = 0;
 
     messages.forEach((message, index) => {
       if (message.role !== 'agent' || index <= lastAdvisorIndex) {
@@ -100,14 +102,23 @@ export class JourneyStateService {
         return;
       }
 
-      const payload = this.readStructuredExtraction(message.content);
+      // assistantText retains the raw stream even when structured output is
+      // intentionally hidden from the rendered chat message.
+      const rawContent = rawAssistantMessages[assistantIndex] ?? message.content;
+      assistantIndex += 1;
+      const payload = this.readStructuredExtraction(rawContent)
+        ?? this.readStructuredExtraction(message.content);
       if (payload) {
         Object.assign(extracted, payload);
         suppressedCount += 1;
         return;
       }
 
-      visible.push({ ...message, content: message.content.trim() });
+      const content = message.content.trim();
+      // Drop empty placeholders and extractor headers that had no payload.
+      if (content && content !== 'Account Opening Copilot') {
+        visible.push({ ...message, content });
+      }
     });
 
     if (suppressedCount > 0) {
