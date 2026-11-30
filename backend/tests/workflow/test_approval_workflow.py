@@ -10,6 +10,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
 from workflow.graph import build_graph
+from integrations.java.enterprise_api import JavaExperienceApi
 
 
 def complete_application_state():
@@ -85,6 +86,52 @@ class ApprovalWorkflowTests(unittest.TestCase):
             self.assertEqual(draft_api.create_draft.await_count, 1)
             _, idempotency_key = draft_api.create_draft.await_args.args
             self.assertEqual(idempotency_key, pending.values["draft_idempotency_key"])
+
+        asyncio.run(run())
+
+
+    def test_edit_revalidates_and_opens_a_new_review_before_approval(self):
+        async def run():
+            api = JavaExperienceApi()
+            graph = build_graph(
+                checkpointer_override=MemorySaver(),
+                client_api=api,
+                draft_api=api,
+            )
+            config = {"configurable": {"thread_id": "approval-resume-edit"}}
+
+            await graph.ainvoke({
+                **complete_application_state(),
+                "messages": [summary_navigation_message()],
+            }, config=config)
+            first_review = await graph.aget_state(config)
+            old_key = first_review.values["draft_idempotency_key"]
+            old_revision = first_review.values["review_revision"]
+
+            edited = await graph.ainvoke(
+                Command(resume={
+                    "action": "EDIT",
+                    "message": "Change the account nickname to Long Term Savings.",
+                }),
+                config=config,
+            )
+            revised_review = await graph.aget_state(config)
+
+            self.assertEqual(edited["ui"]["widgetId"], "APPLICATION_SUMMARY")
+            self.assertEqual(edited["ui"]["data"]["accountNickname"], "Long Term Savings")
+            self.assertEqual(revised_review.values["approval_status"], "PENDING")
+            self.assertTrue(revised_review.values["approval_requested"])
+            self.assertEqual(revised_review.values["review_action"], "")
+            self.assertEqual(revised_review.values["review_revision"], old_revision + 1)
+            self.assertNotEqual(revised_review.values["draft_idempotency_key"], old_key)
+            self.assertTrue(revised_review.interrupts)
+
+            final = await graph.ainvoke(
+                Command(resume={"action": "APPROVE", "approved": True}),
+                config=config,
+            )
+            self.assertEqual(final["ui"]["widgetId"], "DRAFT_CONFIRMATION")
+            self.assertEqual(final["application"]["status"], "DRAFT")
 
         asyncio.run(run())
 
