@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import uuid
 from typing import Any
@@ -22,6 +23,9 @@ from presentation.ui_projection import build_journey_status, build_application_r
 from application.request_extraction import extract_request_data
 from application.request_pipeline import prepare_validated_request
 from application.state_updates import build_state_updates
+
+
+logger = logging.getLogger(__name__)
 
 
 EDITABLE_FIELDS = {
@@ -71,7 +75,7 @@ async def understand_request(state: AccountOpeningState) -> dict[str, Any]:
         form_submission=form_submission,
         active_widget=str(state.get("ui", {}).get("widgetId", "")),
     )
-    return build_state_updates(
+    updates = build_state_updates(
         state,
         extracted=extracted,
         text=text,
@@ -81,6 +85,21 @@ async def understand_request(state: AccountOpeningState) -> dict[str, Any]:
         submitted_risk=request_context.risk_assessment,
         submitted_features=request_context.product_features,
     )
+
+    logger.warning(
+        "JOINT OWNER DIAGNOSTIC | extracted=%s | updates=%s",
+        {
+            "name": extracted.get("joint_owner_name"),
+            "tax_residency": extracted.get("joint_owner_tax_residency"),
+        },
+        {
+            "name": updates.get("joint_owner_name"),
+            "tax_residency": updates.get("joint_owner_tax_residency"),
+            "ownership": updates.get("ownership"),
+        },
+    )
+
+    return updates
 
 def parse_form_submission(text: str) -> dict[str, Any]:
     """Parse the structured payload emitted by the Angular form client."""
@@ -220,6 +239,12 @@ def open_dashboard_section(state: AccountOpeningState) -> dict[str, Any]:
 
 def publish_journey_status(state: AccountOpeningState) -> dict[str, Any]:
     """Attach the same backend-calculated journey model to every rendered widget."""
+    logger.warning(
+        "JOINT OWNER BEFORE STATUS | name=%r | residency=%r | ownership=%r",
+        state.get("joint_owner_name"),
+        state.get("joint_owner_tax_residency"),
+        state.get("ownership"),
+    )
     journey_status = build_journey_status(state)
     ui = dict(state.get("ui", {}))
     ui["journeyStatus"] = journey_status
