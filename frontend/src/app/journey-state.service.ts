@@ -71,7 +71,7 @@ export class JourneyStateService {
     const streamed = this.assistantText().at(-1) ?? '';
     const trimmed = streamed.trimStart();
     const isInternalExtraction = trimmed.startsWith('{')
-      || /^Account Opening Copilot\\s*(?:\\n|$)/.test(trimmed);
+      || /^Account Opening Copilot\\b/.test(trimmed);
 
     this.chatMessages.update(items => {
       const copy = [...items];
