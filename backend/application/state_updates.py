@@ -123,6 +123,9 @@ def build_state_updates(
             extracted.get("jointOwnerTaxResidency") or tax
             or state.get("joint_owner_tax_residency", "")
         ),
+        "joint_owner_capture_completed": (
+            actions.joint_owner_submission or state.get("joint_owner_capture_completed", False)
+        ),
         "messages": [AIMessage(content=assistant_answer)] if assistant_answer else [],
         "conversation_only": bool(assistant_answer),
         "dashboard_navigation": actions.dashboard_navigation,
