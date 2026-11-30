@@ -141,7 +141,7 @@ def open_dashboard_section(state: AccountOpeningState) -> dict[str, Any]:
         joint_missing = joint_required and not (
             state.get("joint_owner_name") and state.get("joint_owner_tax_residency")
         )
-        if state.get("account_setup_complete") and joint_missing:
+        if (state.get("account_setup_complete") or state.get("product_type") or state.get("account_type")) and joint_missing:
             return prepare_joint_owner_capture(state)
         return prepare_account_setup(state)
     if section == "RISK_PROFILE":
