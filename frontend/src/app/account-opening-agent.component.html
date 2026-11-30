@@ -9,7 +9,7 @@
         </div>
       </div>
 
-      <p class="error" *ngIf="error()">{{error()}}</p>
+      <p class="error" role="alert" aria-live="assertive" *ngIf="error()">{{error()}}</p>
 
       <div #chatHistory class="chat-history" (scroll)="onChatScroll()" *ngIf="chatMessages().length; else objectiveStarter">
         <article *ngFor="let message of chatMessages()"
@@ -96,8 +96,8 @@
             <div class="card-eyebrow">APPLICATION OVERVIEW</div>
             <h2>Application summary</h2>
           </div>
-          <span class="summary-state" [class.summary-active]="uiState()">
-            {{uiState() ? 'In progress' : 'Not started'}}
+          <span class="summary-state" [class.summary-active]="uiState()" [class.summary-complete]="uiState()?.widgetId === 'DRAFT_CONFIRMATION'" [class.summary-attention]="uiState()?.widgetId === 'INFORMATION_ALERT' || !!pendingInterruptId()">
+            {{applicationStatusLabel}}
           </span>
         </div>
         <div class="summary-client">
