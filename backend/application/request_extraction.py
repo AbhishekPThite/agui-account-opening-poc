@@ -110,6 +110,15 @@ async def extract_request_data(
                     product_type=active_product,
                     field_definitions=active_schema["fields"],
                 ))
+            active_ownership = str(
+                extracted.get("ownership") or state.get("ownership") or ""
+            ).upper()
+            if active_ownership in {"JOINT", "JOINT_TOD"}:
+                fallback = _extract_joint_owner_fallback(text)
+                extracted.update({
+                    key: value for key, value in fallback.items()
+                    if not extracted.get(key) and value
+                })
     else:
         extracted = {}
 
