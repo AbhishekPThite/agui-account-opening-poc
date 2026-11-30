@@ -31,8 +31,9 @@ import { AgentUI } from '../models/agent-ui.model';
         </details>
       </div>
       <div class="approval-actions" *ngIf="ui.approvalRequired">
-        <button class="approve" type="button" (click)="approve()">Confirm and create draft</button>
-        <button class="reject" type="button" (click)="reject()">Reject / stop</button>
+        <button class="approve" type="button" (click)="approve()">Approve &amp; create draft</button>
+        <button class="reject" type="button" (click)="reject()">Deny application</button>
+        <button class="request-change" type="button" (click)="requestChanges()">Request changes</button>
         <p class="approval-note">A draft is created only after you confirm. Rejecting creates no draft.</p>
       </div>
     </section>
@@ -58,10 +59,17 @@ import { AgentUI } from '../models/agent-ui.model';
     .missing-field { background:#fff8e8; }
     .missing-field strong { color:#985b0c; }
     .summary-row em { display:inline-block; margin-left:5px; color:#985b0c; font-size:9px; font-style:normal; text-transform:uppercase; }
-    .approval-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
+    .approval-actions {
+      position:sticky; bottom:-12px; z-index:3;
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin:0 -5px; padding:12px 5px 5px;
+      border-top:1px solid #e2e8f0; background:rgba(255,255,255,.98);
+      box-shadow:0 -8px 16px rgba(24,42,64,.04);
+    }
     .approval-actions button { padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; }
     .approve { background: #166534; color: white; }
     .reject { background: #e2e8f0; color: #1e293b; }
+    .request-change { background:#edf4fa; color:#285b8d; }
     .approval-note { flex-basis: 100%; color: #64748b; font-size: 12px; }
   `]
 })
@@ -75,6 +83,10 @@ export class AccountSummaryComponent {
 
   reject(): void {
     this.submit.emit({ __approvalAction: 'REJECT' });
+  }
+
+  requestChanges(): void {
+    this.submit.emit({ __approvalAction: 'REQUEST_CHANGES' });
   }
 
   reviewSections(): Array<{
