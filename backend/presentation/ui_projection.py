@@ -27,6 +27,12 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         state.get("risk_assessment", {}).get(key)
         for key in ("investmentObjectives", "investmentTimeHorizon", "liquidityNeeds", "riskTolerance")
     )
+    # Use the domain assessment as the source of truth. Chat-prefilled or
+    # form-captured values can satisfy every mandatory field without a separate
+    # risk_assessment_completed flag being set.
+    risk_complete = (
+        assess_application(state)["statuses"]["RISK_PROFILE"] == "COMPLETED"
+    )
     account_configured = bool(product_type and ownership)
     ui_widget = state.get("ui", {}).get("widgetId", "")
     summary_prepared = ui_widget in {"APPLICATION_SUMMARY", "DRAFT_CONFIRMATION"}
@@ -90,17 +96,18 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
             "id": "COMPLETE_RISK_ASSESSMENT",
             "title": (
                 "Review and submit risk assessment"
-                if risk_data_present and not state.get("risk_assessment_completed")
+                if risk_data_present and not risk_complete
+                else "Risk assessment captured" if risk_complete
                 else "Complete risk assessment"
             ),
             "status": (
-                "COMPLETED" if state.get("risk_assessment_completed")
+                "COMPLETED" if risk_complete
                 else "ACTION_REQUIRED" if account_configured and profile
                 else "PENDING"
             ),
             "description": (
                 "Client-stated investment preferences captured."
-                if state.get("risk_assessment_completed")
+                if risk_complete
                 else "Review and submit the captured client-stated preferences."
                 if risk_data_present else "Client-stated investment preferences required."
             ),
