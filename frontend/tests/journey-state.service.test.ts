@@ -57,19 +57,41 @@ test('keeps advisor prompts and streamed agent responses in chat history', () =>
   );
 });
 
-test('converts structured account extraction into an advisor-friendly response', () => {
+test('suppresses account, risk and product extraction JSON into one advisor-friendly response', () => {
   const state = new JourneyStateService();
+  state.addAdvisorMessage('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin.');
   state.appendAssistantMessage();
   state.appendAssistantText('Account Opening Copilot\\n{ "client_id": "", "account_type": "BROKERAGE", "ownership": "JOINT", "joint_owner_name": "Alex Morgan", "joint_owner_tax_residency": "", "account_nickname": "", "margin_option": "MARGIN" }');
+  state.appendAssistantMessage();
+  state.appendAssistantText('{"investmentObjectives":"","investmentTimeHorizon":"","liquidityNeeds":"","riskTolerance":""}');
+  state.appendAssistantMessage();
+  state.appendAssistantText('{"cashSweepVehicle":"","linkedBankingAccount":"","optionsTradingElection":"","mutualFundsTaxLotMethod":"","otherSecuritiesTaxLotMethod":""}');
+  state.applySnapshot({
+    ui: {
+      widgetId: 'APPLICATION_DASHBOARD',
+      mode: 'SUMMARY',
+      title: 'Workspace',
+      journeyStatus: {
+        executionPlan: [{
+          id: 'CAPTURE_JOINT_OWNER',
+          title: 'Capture joint-owner information',
+          status: 'ACTION_REQUIRED',
+          description: 'Joint-owner tax residency is required.',
+          sectionId: 'ACCOUNT_DETAILS'
+        }]
+      }
+    }
+  });
   state.finalizeAssistantMessage();
 
-  const response = state.chatMessages()[0].content;
-  assert.match(response, /Product: Brokerage/);
-  assert.match(response, /Registration: Joint/);
-  assert.match(response, /Joint owner: Alex Morgan/);
-  assert.match(response, /Margin: Enabled/);
-  assert.match(response, /Still required: Client ID, Joint-owner tax residency, Account nickname/);
-  assert.doesNotMatch(response, /"account_type"/);
+  const messages = state.chatMessages();
+  assert.equal(messages.length, 2);
+  const response = messages[1].content;
+  assert.match(response, /joint brokerage account/);
+  assert.match(response, /Alex Morgan/);
+  assert.match(response, /margin enabled/);
+  assert.match(response, /Next recommended action: Capture joint-owner information/);
+  assert.doesNotMatch(response, /"account_type"|investmentObjectives|cashSweepVehicle/);
 });
 
 test('calculates completion percentage and safely handles an empty journey', () => {
