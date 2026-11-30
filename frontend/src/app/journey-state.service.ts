@@ -68,11 +68,20 @@ export class JourneyStateService {
       else copy[copy.length - 1] = (copy[copy.length - 1] ?? '') + delta;
       return copy;
     });
+    const streamed = this.assistantText().at(-1) ?? '';
+    const trimmed = streamed.trimStart();
+    const isInternalExtraction = trimmed.startsWith('{')
+      || /^Account Opening Copilot\\s*(?:\\n|$)/.test(trimmed);
+
     this.chatMessages.update(items => {
       const copy = [...items];
       const last = copy[copy.length - 1];
       if (last?.role === 'agent') {
-        copy[copy.length - 1] = { ...last, content: last.content + delta };
+        copy[copy.length - 1] = {
+          ...last,
+          // Buffer structured extractor output; never flash it in the chat UI.
+          content: isInternalExtraction ? '' : last.content + delta
+        };
       }
       return copy;
     });
