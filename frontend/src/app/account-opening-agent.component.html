@@ -1,120 +1,189 @@
-<main class="copilot-page">
-  <header class="copilot-header">
-    <div>
-      <div class="eyebrow">WEALTH TECHNOLOGY · ADVISOR EXPERIENCE</div>
-      <h1>Wealth Account Opening Copilot</h1>
-      <p>Prepare account applications through a goal-driven conversation.</p>
+<main class="advisor-copilot">
+  <header class="copilot-topbar">
+    <div class="copilot-brand">
+      <span class="copilot-brand-mark">W</span>
+      <div>
+        <strong>Wealth Account Opening</strong>
+        <span>Advisor Copilot</span>
+      </div>
     </div>
-    <span class="copilot-status" [class.working]="busy()">
-      <i></i>{{busy() ? 'Working' : uiState() ? 'Active' : 'Ready'}}
-    </span>
+    <div class="copilot-topbar-meta">
+      <span class="environment-pill">POC ENVIRONMENT</span>
+      <span class="copilot-status" [class.working]="busy()">
+        <i></i>{{busy() ? 'Working' : uiState() ? 'Active' : 'Ready'}}
+      </span>
+    </div>
   </header>
 
-  <p class="error" *ngIf="error()">{{error()}}</p>
-
-  <section class="copilot-card objective-card" *ngIf="!uiState()">
-    <div class="card-eyebrow">ADVISOR OBJECTIVE</div>
-    <label for="request">What would you like to accomplish?</label>
-    <textarea id="request" rows="4" [ngModel]="prompt()" (ngModelChange)="prompt.set($event)"
-      placeholder="Describe the account you want to open…"></textarea>
-    <div class="objective-footer">
-      <span class="hint">The copilot will coordinate the work and identify anything that needs your attention.</span>
-      <button class="primary" (click)="start()" [disabled]="busy() || !prompt().trim()">
-        {{busy() ? 'Preparing application…' : 'Prepare application'}}
-      </button>
-    </div>
-  </section>
-
-  <ng-container *ngIf="uiState()">
-    <section class="copilot-card objective-summary">
-      <div class="card-eyebrow">ACTIVE OBJECTIVE</div>
-      <p>{{prompt()}}</p>
-    </section>
-
-    <section class="copilot-card agent-response">
-      <div class="agent-avatar">✦</div>
-      <div class="agent-response-content">
-        <div class="card-eyebrow">AGENT RESPONSE</div>
-        <ng-container *ngIf="assistantText().length; else workingMessage">
-          <p *ngFor="let message of assistantText()">{{message}}</p>
-        </ng-container>
-        <ng-template #workingMessage>
-          <p>I will prepare the application. I'll retrieve the available client information, configure the account, identify missing details and prepare the sections requiring your confirmation.</p>
-        </ng-template>
-        <span class="agent-thinking" *ngIf="busy()"><i></i> Coordinating workflow</span>
-      </div>
-    </section>
-
-    <section class="copilot-card execution-card">
-      <div class="execution-heading">
+  <div class="advisor-workspace-grid">
+    <section class="copilot-chat-panel">
+      <div class="chat-panel-heading">
         <div>
-          <div class="card-eyebrow">WORKFLOW VISIBILITY</div>
-          <h2>Agent execution plan</h2>
+          <div class="card-eyebrow">CONVERSATIONAL WORKSPACE</div>
+          <h1>How can I help with this application?</h1>
+          <p>Describe the outcome. I'll coordinate the workflow and highlight where your input is needed.</p>
         </div>
-        <span class="task-count" *ngIf="executionPlan.length">{{executionPlan.length}} steps</span>
       </div>
 
-      <ol class="execution-list" *ngIf="executionPlan.length; else noPlan">
-        <li *ngFor="let task of executionPlan" class="execution-task"
-            [ngClass]="'task-' + task.status.toLowerCase().replace('_', '-')">
-          <span class="task-marker">
-            <span *ngIf="task.status === 'COMPLETED'">✓</span>
-            <span *ngIf="task.status !== 'COMPLETED'">{{task.status === 'ACTION_REQUIRED' ? '!' : '·'}}</span>
-          </span>
-          <div class="task-content">
-            <div class="task-title-row">
-              <strong>{{task.title}}</strong>
-              <span class="task-status">{{statusLabel(task.status)}}</span>
-            </div>
-            <p>{{task.description}}</p>
-            <button type="button" class="task-action"
-              *ngIf="canOpenTask(task) && task.sectionId"
-              (click)="openTask(task)" [disabled]="busy() || !!pendingInterruptId()">
-              {{taskActionLabel(task)}} <span aria-hidden="true">→</span>
-            </button>
+      <p class="error" *ngIf="error()">{{error()}}</p>
+
+      <div class="chat-history" *ngIf="chatMessages().length; else objectiveStarter">
+        <article *ngFor="let message of chatMessages()"
+          class="chat-message" [class.advisor-message]="message.role === 'advisor'"
+          [class.agent-message]="message.role === 'agent'">
+          <span class="message-avatar">{{message.role === 'advisor' ? 'A' : '✦'}}</span>
+          <div class="message-body">
+            <div class="message-author">{{message.role === 'advisor' ? 'You' : 'Account Opening Copilot'}}</div>
+            <p>{{message.content || (busy() ? 'Working on your request…' : '')}}</p>
           </div>
-        </li>
-      </ol>
-      <ng-template #noPlan>
-        <p class="hint">The workflow plan will appear as the agent reports its progress.</p>
+        </article>
+        <div class="chat-working" *ngIf="busy()"><span></span> Coordinating the next step</div>
+      </div>
+
+      <ng-template #objectiveStarter>
+        <div class="objective-starter">
+          <div class="starter-icon">✦</div>
+          <h2>Start with an objective</h2>
+          <p>For example, ask me to prepare a joint brokerage application, retrieve a client profile or identify the information still required.</p>
+          <span class="starter-example">Suggested starting point</span>
+          <button type="button" class="example-prompt" (click)="prompt.set('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin, add the existing client profile, and prepare the application for review.')">
+            Open a joint brokerage account for Alex Morgan and Jordan Morgan
+          </button>
+        </div>
       </ng-template>
-    </section>
 
-    <section class="copilot-card advisor-action" *ngIf="hasAdvisorActions">
-      <div class="card-eyebrow">ADVISOR ACTION</div>
-      <h2>Your input is needed</h2>
-      <p>The agent has completed the available preparation. Please provide the outstanding information to continue.</p>
-      <div class="action-chips">
-        <span *ngFor="let task of advisorActionTasks">{{task.title}}</span>
-      </div>
-    </section>
-
-    <section class="copilot-card form-card" *ngIf="uiState()?.widgetId !== 'APPLICATION_DASHBOARD'">
-      <div class="form-card-heading">
-        <div class="card-eyebrow">STRUCTURED INPUT</div>
-        <span class="hint">You can also provide this information in the conversation below.</span>
-      </div>
-      <app-widget-renderer [ui]="uiState()" (submit)="submitWidget($event)"></app-widget-renderer>
-    </section>
-
-    <section class="copilot-card conversation-card" *ngIf="uiState()?.mode !== 'COMPLETE' && uiState()?.mode !== 'ALERT'">
-      <div class="card-eyebrow">CONTINUE THROUGH CONVERSATION</div>
-      <h2>What would you like to tell the copilot?</h2>
-      <textarea id="journey-message" rows="3" [ngModel]="conversationText()"
-        (ngModelChange)="conversationText.set($event)"
-        (keydown.control.enter)="sendJourneyMessage()"
-        (keydown.meta.enter)="sendJourneyMessage()"
-        [placeholder]="pendingInterruptId()
-          ? 'Describe the change you want to make to the application review…'
-          : 'e.g. Jordan is tax resident in Singapore. The client has a long-term growth objective…'"></textarea>
-      <div class="conversation-footer">
-        <span class="hint">Conversational details are captured for review; mandatory forms and approvals still require explicit submission.</span>
-        <button class="primary" (click)="sendJourneyMessage()" [disabled]="busy() || !conversationText().trim()">
-          {{busy() ? 'Working…' : 'Send message'}}
+      <div class="recommended-action" *ngIf="uiState()">
+        <div class="recommendation-icon">↗</div>
+        <div class="recommendation-copy">
+          <div class="card-eyebrow">NEXT RECOMMENDED ACTION</div>
+          <strong>{{recommendedActionTitle}}</strong>
+          <p>{{recommendedActionDescription}}</p>
+        </div>
+        <button type="button" class="text-action"
+          *ngIf="canOpenRecommendedAction && !pendingInterruptId()"
+          (click)="openTask(recommendedTask!)" [disabled]="busy()">
+          Open <span aria-hidden="true">→</span>
         </button>
       </div>
-    </section>
-  </ng-container>
 
-  <footer>Demo only · Mock client and draft services · Do not enter real customer data</footer>
+      <div class="chat-composer">
+        <ng-container *ngIf="!uiState(); else followupComposer">
+          <label for="objective-input">Your objective</label>
+          <textarea id="objective-input" rows="3" [ngModel]="prompt()"
+            (ngModelChange)="prompt.set($event)"
+            (keydown.control.enter)="start()" (keydown.meta.enter)="start()"
+            placeholder="Tell me what you want to accomplish…"></textarea>
+          <div class="composer-footer">
+            <span class="hint">Demo only · Do not enter real customer data</span>
+            <button type="button" class="primary" (click)="start()" [disabled]="busy() || !prompt().trim()">
+              {{busy() ? 'Starting…' : 'Start journey'}}
+            </button>
+          </div>
+        </ng-container>
+        <ng-template #followupComposer>
+          <label for="chat-input">Message the copilot</label>
+          <textarea id="chat-input" rows="3" [ngModel]="conversationText()"
+            (ngModelChange)="conversationText.set($event)"
+            (keydown.control.enter)="sendJourneyMessage()"
+            (keydown.meta.enter)="sendJourneyMessage()"
+            [placeholder]="pendingInterruptId()
+              ? 'Ask for a change or clarification before confirming…'
+              : 'Add information, ask a question or request a change…'"></textarea>
+          <div class="composer-footer">
+            <span class="hint">Enter details in chat or use the manual form on the right.</span>
+            <button type="button" class="primary" (click)="sendJourneyMessage()"
+              [disabled]="busy() || !conversationText().trim()">
+              {{busy() ? 'Working…' : 'Send message'}}
+            </button>
+          </div>
+        </ng-template>
+      </div>
+    </section>
+
+    <aside class="application-side-panel">
+      <section class="side-card application-summary">
+        <div class="side-card-heading">
+          <div>
+            <div class="card-eyebrow">APPLICATION OVERVIEW</div>
+            <h2>Application summary</h2>
+          </div>
+          <span class="summary-state" [class.summary-active]="uiState()">
+            {{uiState() ? 'In progress' : 'Not started'}}
+          </span>
+        </div>
+        <div class="summary-client">
+          <span class="client-avatar">{{uiState() ? clientName.charAt(0) : '—'}}</span>
+          <div>
+            <strong>{{clientName}}</strong>
+            <span>Client ID · {{clientId}}</span>
+          </div>
+        </div>
+        <div class="summary-facts">
+          <div><span>Product</span><strong>{{productLabel}}</strong></div>
+          <div><span>Registration</span><strong>{{registrationLabel}}</strong></div>
+        </div>
+        <p class="side-empty-note" *ngIf="!uiState()">Start a journey to populate application details.</p>
+      </section>
+
+      <section class="side-card progress-card">
+        <div class="side-card-heading">
+          <div>
+            <div class="card-eyebrow">JOURNEY TRACKER</div>
+            <h2>Progress</h2>
+          </div>
+          <strong class="progress-number" *ngIf="uiState()">{{completionPercent}}%</strong>
+        </div>
+        <ng-container *ngIf="uiState()?.journeyStatus as journey; else noProgress">
+          <div class="progress-caption">
+            <span>{{journey.completedCount}} of {{journey.totalCount}} stages complete</span>
+            <span>{{journey.overallStatus === 'COMPLETED' ? 'Ready' : 'In progress'}}</span>
+          </div>
+          <div class="progress-track"><span [style.width.%]="completionPercent"></span></div>
+          <nav class="section-navigation" aria-label="Manual application section navigation">
+            <div class="navigation-label">MANUAL SECTION NAVIGATION</div>
+            <button type="button" *ngFor="let section of journeySections"
+              class="section-nav-item"
+              [class.section-current]="activeSectionId === section.id"
+              [class.section-needs-action]="section.status === 'ACTION_REQUIRED' || section.status === 'CONFIRMATION_REQUIRED'"
+              (click)="openSection(section.id)"
+              [disabled]="busy() || !!pendingInterruptId()">
+              <span class="section-nav-marker">
+                {{section.status === 'COMPLETED' ? '✓' : section.status === 'ACTION_REQUIRED' || section.status === 'CONFIRMATION_REQUIRED' ? '!' : '·'}}
+              </span>
+              <span class="section-nav-name">{{section.label}}</span>
+              <span class="section-nav-status">{{statusLabel(section.status)}}</span>
+              <span class="section-nav-chevron">›</span>
+            </button>
+          </nav>
+        </ng-container>
+        <ng-template #noProgress>
+          <p class="side-empty-note">Journey stages and manual navigation will appear once the advisor starts an application.</p>
+        </ng-template>
+      </section>
+
+      <section class="side-card manual-form-card" *ngIf="uiState()">
+        <div class="side-card-heading">
+          <div>
+            <div class="card-eyebrow">MANUAL WORKSPACE</div>
+            <h2>{{uiState()?.title}}</h2>
+          </div>
+          <span class="manual-badge">FORM / REVIEW</span>
+        </div>
+        <p class="manual-description">{{uiState()?.description}}</p>
+        <div class="manual-form-content" *ngIf="uiState()?.widgetId !== 'APPLICATION_DASHBOARD'; else dashboardHint">
+          <app-widget-renderer [ui]="uiState()" (submit)="submitWidget($event)"></app-widget-renderer>
+        </div>
+        <ng-template #dashboardHint>
+          <p class="side-empty-note">Choose a section above to open its form, or continue working with the copilot in chat.</p>
+        </ng-template>
+      </section>
+
+      <section class="side-card control-note">
+        <div class="card-eyebrow">ADVISOR CONTROL</div>
+        <p>Chat can help capture and prepare information. Required forms, validations and application approval remain explicit advisor actions.</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="workspace-disclaimer">POC environment · Mock client and draft services · No real accounts are opened</footer>
 </main>
