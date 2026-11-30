@@ -619,3 +619,32 @@ body { overflow:hidden; }
     display: block;
   }
 }
+
+/* Conversation-aware header and compact horizontal journey navigation. */
+@media (min-width: 981px) {
+  .copilot-chat-panel.chat-has-messages .chat-panel-heading { padding: 0 2px 9px; }
+  .copilot-chat-panel.chat-has-messages .chat-panel-heading h1 {
+    margin: 2px 0; font-size: 17px; letter-spacing: -.02em;
+  }
+  .copilot-chat-panel.chat-has-messages .chat-panel-heading .card-eyebrow { margin-bottom: 4px; }
+  .progress-card .section-navigation {
+    display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 5px; scrollbar-width: thin;
+  }
+  .progress-card .navigation-label { display: none; }
+  .progress-card .section-nav-item {
+    flex: 1 0 68px; min-width: 0; min-height: 53px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 4px; padding: 5px 3px; border: 1px solid #edf0f4;
+    border-radius: 8px; text-align: center;
+  }
+  .progress-card .section-nav-item.section-current { border-color: #a9c0d9; background: #f1f6fb; }
+  .progress-card .section-nav-marker { width: 19px; height: 19px; flex: 0 0 19px; font-size: 10px; }
+  .progress-card .section-nav-name {
+    flex: none; width: 100%; font-size: 9px; line-height: 1.15; overflow-wrap: anywhere;
+  }
+  .progress-card .section-nav-status, .progress-card .section-nav-chevron { display: none; }
+}
+@media (max-width: 980px) {
+  .copilot-chat-panel.chat-has-messages .chat-panel-heading h1 { font-size: 20px; }
+  .copilot-chat-panel.chat-has-messages .chat-panel-heading p { display: none; }
+}
