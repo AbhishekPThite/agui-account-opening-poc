@@ -79,17 +79,19 @@ export class JourneyStateService {
   }
 
   finalizeAssistantMessage(): void {
+    const messages = this.chatMessages();
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== 'agent') return;
+
+    const formatted = this.formatStructuredAssistantResponse(last.content);
     this.chatMessages.update(items => {
       const copy = [...items];
-      const last = copy[copy.length - 1];
-      if (!last || last.role !== 'agent') return items;
-      const formatted = this.formatStructuredAssistantResponse(last.content);
       copy[copy.length - 1] = { ...last, content: formatted };
-      this.assistantText.update(messages => {
-        const next = [...messages];
-        if (next.length) next[next.length - 1] = formatted;
-        return next;
-      });
+      return copy;
+    });
+    this.assistantText.update(items => {
+      const copy = [...items];
+      if (copy.length) copy[copy.length - 1] = formatted;
       return copy;
     });
   }
