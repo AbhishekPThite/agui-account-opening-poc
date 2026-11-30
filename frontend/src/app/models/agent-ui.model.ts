@@ -67,6 +67,15 @@ export interface ExecutionTask {
   sectionId?: string;
 }
 
+export interface ApplicationSummary {
+  clientName: string;
+  clientId: string;
+  productType: string;
+  ownership: string;
+  accountNickname: string;
+  marginOption: string;
+}
+
 export interface JourneyStatus {
   stages: JourneyStage[];
   currentStage: string | null;
@@ -75,4 +84,5 @@ export interface JourneyStatus {
   overallStatus: 'COMPLETED' | 'IN_PROGRESS';
   sections?: JourneySection[];
   executionPlan?: ExecutionTask[];
+  applicationSummary?: ApplicationSummary;
 }
