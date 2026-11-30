@@ -1,11 +1,11 @@
 <main class="advisor-copilot">
   <div class="advisor-workspace-grid">
-    <section class="copilot-chat-panel">
+    <section class="copilot-chat-panel" [class.chat-has-messages]="chatMessages().length > 0">
       <div class="chat-panel-heading">
         <div>
           <div class="card-eyebrow">CONVERSATIONAL WORKSPACE</div>
-          <h1>How can I help with this application?</h1>
-          <p>Describe the outcome. I'll coordinate the workflow and highlight where your input is needed.</p>
+          <h1>{{chatMessages().length ? 'Account opening copilot' : 'How can I help with this application?'}}</h1>
+          <p *ngIf="!chatMessages().length">Describe the outcome. I'll coordinate the workflow and highlight where your input is needed.</p>
         </div>
       </div>
 
