@@ -101,7 +101,7 @@ def build_graph(
             "review_summary": "open_dashboard_section",
         },
     )
-    workflow.add_edge("prepare_application_dashboard", END)
+    workflow.add_edge("prepare_application_dashboard", "publish_journey_status")
     workflow.add_edge("open_dashboard_section", "publish_journey_status")
     workflow.add_edge("prepare_profile_capture", "publish_journey_status")
     workflow.add_conditional_edges(
