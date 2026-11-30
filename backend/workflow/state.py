@@ -18,6 +18,7 @@ class AccountOpeningState(TypedDict, total=False):
     ownership: str
     joint_owner_name: str
     joint_owner_tax_residency: str
+    joint_owner_capture_completed: bool
     client_profile: dict[str, Any]
     ui: dict[str, Any]
     application: dict[str, Any]
