@@ -45,21 +45,25 @@ export class AccountOpeningAgentComponent {
   }
 
   get clientName(): string {
+    const summary = this.uiState()?.journeyStatus?.applicationSummary;
     const data = this.uiState()?.data ?? {};
-    return String(data['clientName'] ?? data['displayName'] ?? 'Client profile pending');
+    return String(summary?.clientName || data['clientName'] || data['displayName'] || 'Client profile pending');
   }
 
   get clientId(): string {
-    return String(this.uiState()?.data?.['clientId'] ?? 'Not retrieved');
+    const summary = this.uiState()?.journeyStatus?.applicationSummary;
+    return String(summary?.clientId || this.uiState()?.data?.['clientId'] || 'Not retrieved');
   }
 
   get productLabel(): string {
+    const summary = this.uiState()?.journeyStatus?.applicationSummary;
     const data = this.uiState()?.data ?? {};
-    return String(data['productType'] ?? data['accountType'] ?? 'Not selected');
+    return String(summary?.productType || data['productType'] || data['accountType'] || 'Not selected');
   }
 
   get registrationLabel(): string {
-    return String(this.uiState()?.data?.['ownership'] ?? 'Not selected');
+    const summary = this.uiState()?.journeyStatus?.applicationSummary;
+    return String(summary?.ownership || this.uiState()?.data?.['ownership'] || 'Not selected');
   }
 
   get recommendedTask(): ExecutionTask | null {
