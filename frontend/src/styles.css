@@ -423,3 +423,19 @@ body { overflow:hidden; }
   .manual-form-content .form-actions { grid-column:auto; }
   .section-nav-status { max-width:86px; text-align:right; }
 }
+
+
+/* Chat follow mode and compact dismiss control for the recommendation card. */
+.chat-history { scroll-behavior:smooth; overflow-anchor:auto; }
+.recommended-action { position:relative; padding-right:38px; }
+.recommendation-dismiss {
+  position:absolute; top:7px; right:7px;
+  width:23px; height:23px; display:grid; place-items:center;
+  padding:0; border:0; border-radius:6px;
+  background:transparent; color:#8391a1;
+  font-size:18px; line-height:1; cursor:pointer;
+}
+.recommendation-dismiss:hover { background:#e9eff5; color:#344b63; }
+.recommendation-dismiss:focus-visible {
+  outline:2px solid #7898bd; outline-offset:2px;
+}
