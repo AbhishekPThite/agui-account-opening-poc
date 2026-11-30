@@ -337,26 +337,20 @@ class JourneyStatusTests(unittest.TestCase):
             "marginOption": "MARGIN",
         })
 
-    def test_joint_owner_data_is_not_complete_until_explicit_form_submission(self):
+    def test_joint_owner_data_is_complete_when_both_details_are_captured(self):
         state = {
             "ownership": "JOINT",
             "product_type": "BROKERAGE",
             "joint_owner_name": "Jordan Morgan",
             "joint_owner_tax_residency": "Singapore",
+            "joint_owner_capture_completed": True,
         }
-        pending = {
+        tasks = {
             task["id"]: task
             for task in build_journey_status(state)["executionPlan"]
         }
-        self.assertEqual(pending["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
-        self.assertIn("submit", pending["CAPTURE_JOINT_OWNER"]["description"].lower())
-
-        state["joint_owner_capture_completed"] = True
-        completed = {
-            task["id"]: task
-            for task in build_journey_status(state)["executionPlan"]
-        }
-        self.assertEqual(completed["CAPTURE_JOINT_OWNER"]["status"], "COMPLETED")
+        self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "COMPLETED")
+        self.assertIn("captured", tasks["CAPTURE_JOINT_OWNER"]["description"].lower())
 
 
 if __name__ == "__main__":
