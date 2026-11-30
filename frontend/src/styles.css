@@ -672,3 +672,26 @@ body { overflow:hidden; }
 @media (max-width: 600px) {
   .copilot-chat-panel { height:calc(100dvh - 82px); min-height:440px; }
 }
+
+
+/* Compact application context so the active editor gets more vertical room. */
+.application-summary { padding: 8px 12px; }
+.summary-compact-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  min-width:0;
+}
+.summary-identity { display:flex; align-items:baseline; flex-wrap:wrap; gap:7px; min-width:0; }
+.summary-identity strong { color:#2c4057; font-size:12px; }
+.summary-identity span { color:#8290a1; font-size:9px; }
+.application-summary .summary-state { padding:4px 6px; white-space:nowrap; }
+.application-summary .summary-facts {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px 10px; padding-top:7px; margin-top:7px;
+  border-top:1px solid #edf0f4;
+}
+.application-summary .summary-facts div { min-width:0; gap:1px; }
+.application-summary .summary-facts span { font-size:8px; }
+.application-summary .summary-facts strong { font-size:10px; line-height:1.25; }
+@media (max-width: 600px) {
+  .application-summary .summary-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
