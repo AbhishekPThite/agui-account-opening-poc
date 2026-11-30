@@ -69,9 +69,12 @@ export class AccountOpeningAgentComponent {
   canOpenTask(task: ExecutionTask): boolean {
     if (task.status === 'ACTION_REQUIRED') return true;
     if (task.id !== 'PREPARE_APPLICATION_SUMMARY') return false;
-    return this.executionPlan
+    const tasksReady = this.executionPlan
       .filter(item => item.id !== 'PREPARE_APPLICATION_SUMMARY')
       .every(item => item.status === 'COMPLETED');
+    const sectionsReady = (this.uiState()?.journeyStatus?.sections ?? [])
+      .every(section => section.id === 'SUMMARY' || section.status === 'COMPLETED');
+    return tasksReady && sectionsReady;
   }
 
   taskActionLabel(task: ExecutionTask): string {
