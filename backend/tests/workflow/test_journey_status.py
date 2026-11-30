@@ -320,7 +320,7 @@ class JourneyStatusTests(unittest.TestCase):
         })
         tasks = {task["id"]: task for task in result["executionPlan"]}
         self.assertEqual(tasks["RETRIEVE_CLIENT_PROFILE"]["status"], "COMPLETED")
-        self.assertEqual(tasks["CONFIGURE_ACCOUNT"]["status"], "COMPLETED")
+        self.assertEqual(tasks["CONFIGURE_ACCOUNT"]["status"], "ACTION_REQUIRED")
         self.assertIn("margin enabled", tasks["CONFIGURE_ACCOUNT"]["description"])
         self.assertEqual(tasks["ASSESS_CLIENT_PROFILE"]["status"], "COMPLETED")
         self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
