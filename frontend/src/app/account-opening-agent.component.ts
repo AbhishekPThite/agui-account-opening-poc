@@ -160,6 +160,9 @@ export class AccountOpeningAgentComponent implements AfterViewChecked {
       this.conversationText.set('Please make the following change to the application: ');
       return;
     }
+    if (payload['__approvalAction'] === 'APPROVE' || payload['__approvalAction'] === 'REJECT') {
+      this.showRecommendedAction.set(false);
+    }
     const command = this.widgetInteractions.toCommand(payload, this.uiState());
     if (command.type === 'resume') {
       const interruptId = this.pendingInterruptId();
