@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { AgentUI } from '../models/agent-ui.model';
 
 @Component({
@@ -11,13 +11,6 @@ import { AgentUI } from '../models/agent-ui.model';
       <div class="eyebrow">APPLICATION SUMMARY</div>
       <h2>{{ ui.title }}</h2>
       <p *ngIf="ui.description">{{ ui.description }}</p>
-      <section class="change-summary" *ngIf="changedFields.length" aria-live="polite">
-        <strong>Changes since previous review</strong>
-        <div class="change-item" *ngFor="let change of changedFields">
-          <span>{{ change.label }}</span>
-          <span class="change-values"><del>{{ change.before }}</del><b aria-hidden="true">→</b><strong>{{ change.after }}</strong></span>
-        </div>
-      </section>
       <div class="review-accordions" *ngIf="reviewSections().length">
         <details class="review-section" *ngFor="let section of reviewSections()">
           <summary>
@@ -30,8 +23,7 @@ import { AgentUI } from '../models/agent-ui.model';
           </summary>
           <div class="review-fields">
             <div class="summary-row" *ngFor="let item of section.fields"
-                 [class.missing-field]="item.missing"
-                 [class.recently-changed]="isRecentlyChanged(section.id, item.label)">
+                 [class.missing-field]="item.missing">
               <span>{{ item.label }} <em *ngIf="item.required">Required</em></span>
               <strong>{{ item.value }}</strong>
             </div>
@@ -66,15 +58,6 @@ import { AgentUI } from '../models/agent-ui.model';
     .missing-field { background:#fff8e8; }
     .missing-field strong { color:#985b0c; }
     .summary-row em { display:inline-block; margin-left:5px; color:#985b0c; font-size:9px; font-style:normal; text-transform:uppercase; }
-    .change-summary { display:grid; gap:8px; padding:12px; border:1px solid #cbdcf0; border-radius:9px; background:#f5f9fe; }
-    .change-summary > strong { color:#285b8d; font-size:12px; }
-    .change-item { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:11px; }
-    .change-item > span:first-child { color:#536579; }
-    .change-values { display:flex; align-items:center; gap:7px; }
-    .change-values del { color:#8995a4; }
-    .change-values b { color:#7890aa; }
-    .change-values strong { color:#1d684b; }
-    .recently-changed { margin:0 -8px; padding:9px 8px; border-radius:6px; background:#f0f7ff; box-shadow:inset 3px 0 #4a83bd; }
     .approval-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; }
     .approval-actions button { padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 600; }
     .approve { background: #166534; color: white; }
@@ -82,35 +65,9 @@ import { AgentUI } from '../models/agent-ui.model';
     .approval-note { flex-basis: 100%; color: #64748b; font-size: 12px; }
   `]
 })
-export class AccountSummaryComponent implements OnChanges {
-  changedFields: Array<{ key: string; label: string; before: string; after: string }> = [];
-  private previousValues = new Map<string, string>();
-  private hasPreviousSnapshot = false;
+export class AccountSummaryComponent {
   @Input({ required: true }) ui!: AgentUI;
   @Output() submit = new EventEmitter<Record<string, unknown>>();
-
-  ngOnChanges(_changes: SimpleChanges): void {
-    const nextValues = new Map<string, string>();
-    const changes: Array<{ key: string; label: string; before: string; after: string }> = [];
-    for (const section of this.reviewSections()) {
-      for (const field of section.fields ?? []) {
-        const key = section.id + ':' + field.label;
-        const value = String(field.value ?? '—');
-        nextValues.set(key, value);
-        if (this.hasPreviousSnapshot) {
-          const before = this.previousValues.get(key) ?? 'Not previously present';
-          if (before !== value) changes.push({ key, label: field.label, before, after: value });
-        }
-      }
-    }
-    this.changedFields = changes;
-    this.previousValues = nextValues;
-    this.hasPreviousSnapshot = true;
-  }
-
-  isRecentlyChanged(sectionId: string, label: string): boolean {
-    return this.changedFields.some(change => change.key === sectionId + ':' + label);
-  }
 
   approve(): void {
     this.submit.emit({ __approvalAction: 'APPROVE' });
