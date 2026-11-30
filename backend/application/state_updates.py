@@ -138,6 +138,11 @@ def build_state_updates(
         ),
         "messages": [AIMessage(content=assistant_answer)] if assistant_answer else [],
         "conversation_only": bool(assistant_answer),
+        # A fresh advisor request invalidates any prior review interrupt. A new
+        # summary must be prepared and explicitly approved against current state.
+        "approval_requested": False,
+        "approval_status": "",
+        "review_action": "",
         "dashboard_navigation": actions.dashboard_navigation,
         "requested_section": actions.requested_section,
         "last_form_action": str(extracted.get("formId", "")) if form_submission else "",
