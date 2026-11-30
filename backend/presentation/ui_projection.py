@@ -19,7 +19,11 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
     ownership = str(state.get("ownership", "INDIVIDUAL")).upper()
     product_type = str(state.get("product_type") or state.get("account_type") or "")
     joint_required = ownership in {"JOINT", "JOINT_TOD"}
-    joint_complete = bool(state.get("joint_owner_capture_completed"))
+    domain_assessment = assess_application(state)
+    joint_complete = (
+        domain_assessment["statuses"]["ACCOUNT_DETAILS"] == "COMPLETED"
+        if joint_required else True
+    )
     joint_data_present = bool(
         state.get("joint_owner_name") and state.get("joint_owner_tax_residency")
     )
@@ -30,9 +34,9 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
     # Use the domain assessment as the source of truth. Chat-prefilled or
     # form-captured values can satisfy every mandatory field without a separate
     # risk_assessment_completed flag being set.
-    risk_complete = (
-        assess_application(state)["statuses"]["RISK_PROFILE"] == "COMPLETED"
-    )
+    risk_complete = domain_assessment["statuses"]["RISK_PROFILE"] == "COMPLETED"
+    profile_complete = domain_assessment["statuses"]["PROFILE"] == "COMPLETED"
+    account_details_complete = domain_assessment["statuses"]["ACCOUNT_DETAILS"] == "COMPLETED"
     account_configured = bool(product_type and ownership)
     ui_widget = state.get("ui", {}).get("widgetId", "")
     summary_prepared = ui_widget in {"APPLICATION_SUMMARY", "DRAFT_CONFIRMATION"}
@@ -51,7 +55,7 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         {
             "id": "CONFIGURE_ACCOUNT",
             "title": "Configure account",
-            "status": "COMPLETED" if account_configured else "ACTION_REQUIRED" if profile or state.get("client_id") else "PENDING",
+            "status": "COMPLETED" if account_configured and account_details_complete else "ACTION_REQUIRED" if profile or state.get("client_id") else "PENDING",
             "description": (
                 f"{ownership.title()} {product_type.replace('_', ' ').title()}, "
                 f"{'margin enabled' if state.get('margin_option') == 'MARGIN' else 'margin not enabled'}."
@@ -62,7 +66,7 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         {
             "id": "ASSESS_CLIENT_PROFILE",
             "title": "Assess client profile",
-            "status": "COMPLETED" if profile and profile_assessment else "IN_PROGRESS" if profile else "PENDING",
+            "status": "COMPLETED" if profile and profile_complete else "ACTION_REQUIRED" if profile and not profile_complete else "PENDING",
             "description": (
                 "Existing information retrieved and assessed."
                 if profile and profile_assessment else "Assess the retrieved client information."
