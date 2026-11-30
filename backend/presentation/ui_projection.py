@@ -72,7 +72,8 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
                 if joint_complete else
                 "Joint-owner details are not required for this registration."
                 if not joint_required else
-                "Tax residency confirmation required."
+                "Review and submit the joint-owner information."
+                if joint_data_present else "Tax residency confirmation required."
             ),
             "sectionId": "ACCOUNT_DETAILS",
         },
