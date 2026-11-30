@@ -217,8 +217,8 @@ export class JourneyStateService {
     const owner = value('joint_owner_name');
     const margin = value('margin_option');
 
-    if (product) details.push(product === 'BROKERAGE' ? 'brokerage' : product.replace(/_/g, ' ').toLowerCase());
     if (ownership) details.push(ownership.replace(/_/g, ' ').toLowerCase());
+    if (product) details.push(product === 'BROKERAGE' ? 'brokerage' : product.replace(/_/g, ' ').toLowerCase());
     const accountDescription = details.length ? details.join(' ') + ' account' : 'account';
     let response = `I’ve captured your request for a ${accountDescription}`;
     if (owner) response += ` with ${owner} as the joint owner`;
