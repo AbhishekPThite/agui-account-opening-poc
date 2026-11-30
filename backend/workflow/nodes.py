@@ -561,6 +561,7 @@ async def apply_review_edit(state: AccountOpeningState, decision: dict[str, Any]
         "draft_idempotency_key": "",
         "approval_status": "PENDING",
         "review_action": "EDIT",
+        "requested_section": "SUMMARY",
         "application": {},
         "messages": [AIMessage(content=f"I've updated the requested details ({logger_message}). Rechecking the application and preparing a new summary. Your previous review is no longer valid.")],
     }
