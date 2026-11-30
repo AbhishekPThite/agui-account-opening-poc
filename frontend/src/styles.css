@@ -428,7 +428,7 @@ body { overflow:hidden; }
 
 
 /* Chat follow mode and compact dismiss control for the recommendation card. */
-.chat-history { scroll-behavior:smooth; overflow-anchor:auto; }
+.chat-history { scroll-behavior:auto; overflow-anchor:none; touch-action:pan-y; }
 .recommended-action { position:relative; padding-right:38px; }
 .recommendation-dismiss {
   position:absolute; top:7px; right:7px;
