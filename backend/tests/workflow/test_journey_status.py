@@ -156,7 +156,7 @@ class JourneyStatusTests(unittest.TestCase):
             "MODERATE",
         )
 
-    def test_final_summary_is_blocked_until_required_sections_complete(self):
+    def test_summary_preview_opens_with_missing_risk_requirements_without_approval(self):
         state = {
             "requested_section": "SUMMARY",
             "client_id": "C12345",
@@ -165,12 +165,15 @@ class JourneyStatusTests(unittest.TestCase):
             "ownership": "INDIVIDUAL",
             "client_profile": {"displayName": "Alex Morgan"},
             "profile_assessment": {"confirmationRequired": [], "actionRequired": []},
+            "risk_assessment": {"investmentObjectives": ["GROWTH"]},
+            "risk_assessment_completed": False,
             "ui": {},
         }
         result = open_dashboard_section(state)
-        self.assertEqual(result["ui"]["widgetId"], "APPLICATION_DASHBOARD")
+        self.assertEqual(result["ui"]["widgetId"], "APPLICATION_SUMMARY")
         self.assertFalse(result["ui"].get("approvalRequired", False))
-        self.assertIn("not ready for final review", result["messages"][0].content.lower())
+        self.assertIn("risk profile", result["ui"]["data"]["outstandingRequirements"][0].lower())
+        self.assertIn("consolidated application summary preview", result["messages"][0].content.lower())
 
     def test_risk_status_does_not_use_values_from_client_profile(self):
         result = build_journey_status({
