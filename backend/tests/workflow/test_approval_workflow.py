@@ -162,5 +162,54 @@ class ApprovalWorkflowTests(unittest.TestCase):
         asyncio.run(run())
 
 
+    def test_transient_draft_api_failure_can_retry_from_checkpoint_with_same_key(self):
+        async def run():
+            draft_api = AsyncMock()
+            draft_api.mode = "mock"
+            draft_api.create_draft.side_effect = [
+                RuntimeError("temporary Draft API outage"),
+                {
+                    "applicationId": "APP-RETRY-123",
+                    "status": "DRAFT",
+                    "clientId": "C12345",
+                },
+            ]
+            graph = build_graph(
+                checkpointer_override=MemorySaver(),
+                draft_api=draft_api,
+            )
+            config = {"configurable": {"thread_id": "approval-draft-api-retry"}}
+
+            await graph.ainvoke({
+                **complete_application_state(),
+                "messages": [summary_navigation_message()],
+            }, config=config)
+            pending = await graph.aget_state(config)
+            review_key = pending.values["draft_idempotency_key"]
+
+            with self.assertRaisesRegex(RuntimeError, "temporary Draft API outage"):
+                await graph.ainvoke(
+                    Command(resume={"action": "APPROVE", "approved": True}),
+                    config=config,
+                )
+
+            failed = await graph.aget_state(config)
+            self.assertEqual(failed.values["approval_status"], "APPROVED")
+            self.assertEqual(failed.values["draft_idempotency_key"], review_key)
+
+            # Resume the failed graph execution from its checkpoint. Approval
+            # is already durable; retry must not ask for another advisor decision.
+            result = await graph.ainvoke(None, config=config)
+
+            self.assertEqual(result["ui"]["widgetId"], "DRAFT_CONFIRMATION")
+            self.assertEqual(result["application"]["applicationId"], "APP-RETRY-123")
+            self.assertEqual(draft_api.create_draft.await_count, 2)
+            keys = [call.args[1] for call in draft_api.create_draft.await_args_list]
+            self.assertEqual(keys, [review_key, review_key])
+
+        asyncio.run(run())
+
+
+
 if __name__ == "__main__":
     unittest.main()
