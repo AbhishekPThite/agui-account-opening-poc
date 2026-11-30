@@ -2,7 +2,7 @@
 
 import unittest
 
-from workflow.graph import route_after_request, route_after_status, route_after_approval
+from workflow.graph import route_after_profile_assessment, route_after_request, route_after_status, route_after_approval
 
 
 class RouteAfterRequestTests(unittest.TestCase):
@@ -42,6 +42,21 @@ class RouteAfterRequestTests(unittest.TestCase):
             "profile_data_submitted": False,
         }
         self.assertEqual(route_after_request(state), "dashboard")
+
+
+
+class RouteAfterProfileAssessmentTests(unittest.TestCase):
+    def test_edited_application_returns_to_review_summary(self):
+        self.assertEqual(
+            route_after_profile_assessment({"review_action": "EDIT"}),
+            "review_summary",
+        )
+
+    def test_normal_profile_assessment_continues_to_dashboard(self):
+        self.assertEqual(
+            route_after_profile_assessment({"review_action": ""}),
+            "dashboard",
+        )
 
 
 class RouteAfterStatusTests(unittest.TestCase):
