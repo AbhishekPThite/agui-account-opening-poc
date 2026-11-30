@@ -68,9 +68,9 @@
             </div>
             <p>{{task.description}}</p>
             <button type="button" class="task-action"
-              *ngIf="task.status === 'ACTION_REQUIRED' && task.sectionId"
+              *ngIf="canOpenTask(task) && task.sectionId"
               (click)="openTask(task)" [disabled]="busy() || !!pendingInterruptId()">
-              Open relevant form <span aria-hidden="true">→</span>
+              {{taskActionLabel(task)}} <span aria-hidden="true">→</span>
             </button>
           </div>
         </li>
