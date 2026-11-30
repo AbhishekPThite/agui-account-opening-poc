@@ -16,6 +16,38 @@ Extractor = Callable[..., Awaitable[dict[str, Any]]]
 QuestionAnswerer = Callable[..., Awaitable[str]]
 
 
+def _extract_joint_owner_fallback(text: str) -> dict[str, str]:
+    """Capture explicit joint-owner facts when the model misses a simple phrase.
+
+    A country introduced by "from" is retained as location context only; it is
+    not treated as tax residency unless the user explicitly says so.
+    """
+    import re
+
+    result: dict[str, str] = {}
+    name_patterns = (
+        r"(?P<name>[A-Za-z][A-Za-z .'-]+?)\\s+(?:is|will be)\\s+(?:the\\s+)?joint owner\\b",
+        r"\\bjoint owner(?:'s)?(?: full name)?\\s*(?:is|:|-)\\s*(?P<name>[A-Za-z][A-Za-z .'-]+?)(?:[.;,]|$)",
+    )
+    for pattern in name_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            name = match.group("name").strip(" .,-")
+            name = re.sub(r"\\s+from\\s+[A-Za-z][A-Za-z .'-]*$", "", name, flags=re.IGNORECASE).strip()
+            if name:
+                result["jointOwnerName"] = name
+                break
+
+    residency = re.search(
+        r"\\b(?:tax resident in|tax resident of|tax residency(?: is|:)?|tax residence(?: is|:)?)\\s+(?P<country>[A-Za-z][A-Za-z .'-]*?)(?:[.;,]|$)",
+        text,
+        re.IGNORECASE,
+    )
+    if residency:
+        result["jointOwnerTaxResidency"] = residency.group("country").strip(" .,-")
+    return result
+
+
 async def extract_request_data(
     text: str,
     state: AccountOpeningState,
@@ -51,6 +83,14 @@ async def extract_request_data(
             widget_title=str(active_ui.get("title", "Account opening")),
             field_definitions=active_ui.get("fields", []),
         ) if model_enabled else {}
+        if active_widget == "JOINT_OWNER_FORM":
+            # Deterministic fallback for simple name/residency statements. Keep
+            # model-extracted values authoritative when they are non-empty.
+            fallback = _extract_joint_owner_fallback(text)
+            extracted = {**fallback, **{
+                key: value for key, value in extracted.items()
+                if value is not None and str(value).strip()
+            }}
     elif active_widget == "PROFILE_ASSESSMENT":
         extracted = {}
     elif active_widget in {"", "APPLICATION_DASHBOARD"}:
