@@ -57,6 +57,21 @@ test('keeps advisor prompts and streamed agent responses in chat history', () =>
   );
 });
 
+test('converts structured account extraction into an advisor-friendly response', () => {
+  const state = new JourneyStateService();
+  state.appendAssistantMessage();
+  state.appendAssistantText('Account Opening Copilot\\n{ "client_id": "", "account_type": "BROKERAGE", "ownership": "JOINT", "joint_owner_name": "Alex Morgan", "joint_owner_tax_residency": "", "account_nickname": "", "margin_option": "MARGIN" }');
+  state.finalizeAssistantMessage();
+
+  const response = state.chatMessages()[0].content;
+  assert.match(response, /Product: Brokerage/);
+  assert.match(response, /Registration: Joint/);
+  assert.match(response, /Joint owner: Alex Morgan/);
+  assert.match(response, /Margin: Enabled/);
+  assert.match(response, /Still required: Client ID, Joint-owner tax residency, Account nickname/);
+  assert.doesNotMatch(response, /"account_type"/);
+});
+
 test('calculates completion percentage and safely handles an empty journey', () => {
   const state = new JourneyStateService();
   assert.equal(state.completionPercent(), 0);
