@@ -31,6 +31,38 @@ test('ignores malformed or missing UI snapshots', () => {
   assert.equal(state.uiState(), null);
 });
 
+test('applies AG-UI state deltas and refreshes the recommended execution task', () => {
+  const state = new JourneyStateService();
+  state.applySnapshot({
+    ui: {
+      widgetId: 'APPLICATION_DASHBOARD',
+      mode: 'SUMMARY',
+      title: 'Workspace',
+      journeyStatus: {
+        executionPlan: [{
+          id: 'CAPTURE_PROFILE',
+          title: 'Confirm client profile',
+          status: 'ACTION_REQUIRED',
+          description: 'Confirm the retrieved profile.'
+        }]
+      }
+    }
+  });
+
+  state.applyStateDelta([{
+    op: 'replace',
+    path: '/ui/journeyStatus/executionPlan/0/title',
+    value: 'Complete risk assessment'
+  }, {
+    op: 'replace',
+    path: '/ui/journeyStatus/executionPlan/0/description',
+    value: 'Provide the client-stated risk details.'
+  }]);
+
+  assert.equal(state.uiState()?.journeyStatus?.executionPlan?.[0]?.title, 'Complete risk assessment');
+  assert.equal(state.uiState()?.journeyStatus?.executionPlan?.[0]?.description, 'Provide the client-stated risk details.');
+});
+
 test('accumulates streamed assistant text in the current message', () => {
   const state = new JourneyStateService();
   state.appendAssistantMessage();
