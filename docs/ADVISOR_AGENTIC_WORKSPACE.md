@@ -1,135 +1,138 @@
-# Advisor Agentic Workspace
+# Wealth Account Opening Copilot
 
-## Objective
+## Current objective
 
-Evolve the account-opening POC into an internal wealth-advisor workspace where the advisor states an outcome, the agent coordinates the work, deterministic services enforce business rules, and the advisor retains control over material decisions.
+Evolve the existing account-opening POC into an objective-driven copilot for internal wealth advisors.
 
-The first release is advisor-only. Client-facing experiences are explicitly out of scope.
+The advisor describes the outcome they want. The agent coordinates the existing account-opening workflow, exposes progress, identifies missing information and prepares the application for review. The advisor remains responsible for required data confirmation and material decisions.
 
-## Experience model
+This iteration is deliberately limited to the **Wealth Account Opening Copilot**. A general advisor dashboard, relationship management, broad operational navigation and client-facing experience are out of scope.
 
-The workspace has four integrated surfaces:
+## Target advisor experience
 
-1. **Operational dashboard** — application context, completion, task status, blockers, exceptions and recent agent activity.
-2. **Conversational copilot** — accepts objectives, questions and change requests; explains what the agent is doing and why.
-3. **Agent orchestration** — plans work, coordinates existing workflow capabilities, respects dependencies and reports progress.
-4. **Enterprise controls** — deterministic validation, approval gates, audit history and safe failure/retry behaviour.
+1. **Advisor objective** — a natural-language request describing the desired account and outcome.
+2. **Agent response** — a concise explanation of the work the agent will perform.
+3. **Agent execution plan** — a live projection of workflow tasks and their statuses.
+4. **Advisor action** — missing information and confirmation requirements are clearly surfaced.
+5. **Flexible interaction** — the advisor can provide information conversationally or open the relevant structured form.
+6. **Application review** — once required information is complete, the existing summary and explicit review/approval flow remains in place.
 
-The dashboard and conversation are complementary. The dashboard is the operational source of visibility; conversation is the primary command and explanation channel. Structured forms remain available for precise review and data capture.
+The execution plan is derived from authoritative workflow state. It is not a static list of generated messages and is not yet a separate persistent task registry.
 
 ## Architecture principles
 
 - Preserve the existing LangGraph account-opening journey and regression suite.
 - Evolve incrementally; do not rewrite the working workflow.
-- Separate business process state, task execution state, agent reasoning state and UI presentation state.
-- Keep authoritative business rules in deterministic domain services / enterprise APIs, not in LLM prompts.
-- Use LangGraph for agent reasoning, coordination and resumable workflow execution.
-- Do not introduce specialist agents until there is a concrete bounded capability and measurable benefit.
-- Model dependencies explicitly; independent read or preparation tasks may run in parallel, dependent tasks must wait.
-- Every task has an owner (agent, human or system), status, inputs/outputs, dependencies and execution history.
+- Keep LangGraph responsible for workflow coordination, resumability and advisor interaction.
+- Keep authoritative business rules in deterministic domain services and enterprise APIs, not in LLM prompts.
 - Conversational prefill never submits a form, completes a mandatory stage or grants approval.
-- Material actions remain subject to explicit human approval and server-side authorization.
-- Preserve thread checkpointing, idempotency and auditability.
+- Required joint-owner and risk information must be explicitly submitted through the relevant structured form before the workflow marks those steps complete.
+- Existing AG-UI streaming, PostgreSQL checkpointing, dynamic forms and approval interrupts remain intact.
 - No real account opening, production credentials or live customer data in this POC.
 
-## Target logical architecture
+## Current implementation shape
 
 ```text
-Advisor Workspace (Angular + AG-UI)
-  |-- Operational dashboard
-  |-- Conversational copilot
-  |-- Task / activity / exception views
-  |-- Existing dynamic forms and review widgets
-             |
-             v
-Advisor Experience API / AG-UI adapter
-             |
-             v
-LangGraph Advisor Orchestrator
-  |-- Objective interpretation and planning
-  |-- Task coordination and dependency handling
-  |-- Existing account-opening workflow
-  |-- Human intervention / approval
-  |-- Progress and outcome projection
-             |
-       +-----+---------------------+
-       |                           |
-       v                           v
-Deterministic domain services   Enterprise adapters
-(validation / assessment)       (Java APIs, future Pega etc.)
-       |                           |
-       +-------------+-------------+
-                     v
-       Checkpoint, task history, audit and telemetry
+Advisor objective
+      |
+      v
+Angular Wealth Account Opening Copilot
+  |-- Objective input
+  |-- Agent response
+  |-- Workflow execution plan
+  |-- Advisor action prompts
+  |-- Existing structured form renderer
+  |-- Conversational follow-up
+      |
+      v
+AG-UI / FastAPI
+      |
+      v
+LangGraph account-opening workflow
+  |-- Interpret objective and extract stated facts
+  |-- Retrieve existing client profile
+  |-- Assess profile completeness
+  |-- Prepare joint-owner / risk / feature steps
+  |-- Pause for advisor input and approval
+      |
+      +---- Deterministic domain validation
+      |
+      +---- Client and draft API adapters
+      |
+      v
+PostgreSQL checkpointing
 ```
 
-This is a logical target, not a mandate to create all components immediately. Existing modules should be reused where their responsibilities already fit.
+The current execution plan is a presentation projection of existing LangGraph state. It must not be treated as an independent source of truth or as a generic workflow engine.
 
-## Initial task model
+## Execution plan contract
 
-The task registry will be introduced as a small typed application capability, not as a generic workflow platform.
+Each advisor-visible task has a stable identifier, title, status, description and optional section identifier used to open the relevant form.
 
-A task should carry:
+Initial tasks:
 
-- `task_id`: stable identifier within a journey.
-- `task_type`: bounded action such as profile retrieval or risk information capture.
-- `title` and `description`: advisor-readable explanation.
-- `owner`: `AGENT`, `ADVISOR` or `SYSTEM`.
-- `status`: `PENDING`, `READY`, `IN_PROGRESS`, `WAITING_FOR_ADVISOR`, `BLOCKED`, `COMPLETED` or `FAILED`.
-- `depends_on`: task identifiers that must complete first.
-- `created_at`, `updated_at` and attempt / execution metadata.
-- `result_summary` and `error_code` where applicable.
+- Retrieve client profile
+- Configure account
+- Assess client profile
+- Capture joint-owner information
+- Complete risk assessment
+- Prepare application summary
 
-The task model must not duplicate the authoritative application data or replace LangGraph checkpoint state. It is a projection of work and its lifecycle for orchestration and advisor visibility.
+Statuses currently projected:
+
+- `PENDING`
+- `IN_PROGRESS`
+- `ACTION_REQUIRED`
+- `COMPLETED`
+
+Important lifecycle rules:
+
+- Client retrieval and profile assessment are marked complete only when their workflow outputs exist.
+- Account configuration is shown as complete only when the product and registration are present.
+- Conversationally supplied joint-owner data does not complete the task; explicit joint-owner form submission does.
+- Conversationally supplied risk values do not complete the risk task; explicit risk form submission does.
+- Application summary remains pending until the existing review summary is prepared.
 
 ## Human control model
 
-- Information retrieval and non-mutating preparation may be automated within configured permissions.
-- Data capture can be assisted by conversation, but required structured submissions remain explicit.
-- Changes to application data are validated by deterministic services.
-- Approval, rejection, submission to enterprise systems and other material actions require explicit authorization.
-- The agent must distinguish completed work, proposed work, blocked work and work awaiting advisor input.
+- The agent may retrieve and prepare information within the configured POC capabilities.
+- The advisor may provide facts conversationally, but those values remain subject to explicit structured submission where required.
+- Deterministic validation runs before required form submissions are accepted.
+- Application review and draft creation retain the existing explicit approval interrupt.
+- No autonomous approval or real account opening is introduced.
 
-## Delivery plan
+## Delivery sequence
 
-### M1 — Advisor workspace shell
-- Establish the advisor-first application layout.
-- Provide persistent conversation, operational overview and task/activity surfaces.
-- Keep the existing account-opening widgets available.
-- Do not change backend workflow semantics.
+### Increment 1 — Copilot experience
+- Replace the generic workspace shell with the focused Wealth Account Opening Copilot.
+- Make the objective the starting point.
+- Show the agent response and execution plan in one continuous experience.
+- Keep the conversation and structured form available as alternate interaction paths.
 
-### M2 — Task registry and dependency model
-- Define typed task contracts and lifecycle transitions.
-- Derive initial tasks from existing application/journey state.
-- Add focused unit tests.
+### Increment 2 — Workflow-backed execution plan
+- Project the six initial tasks from LangGraph state.
+- Update statuses when workflow state changes.
+- Link advisor-action tasks to the relevant structured form.
+- Preserve explicit submission semantics for joint-owner and risk information.
 
-### M3 — Objective-based planner
-- Translate advisor objectives into a constrained plan using supported task types.
-- Validate plans and dependencies before execution.
-- No arbitrary tool execution or autonomous approval.
+### Increment 3 — Improve conversational capture
+- Support follow-up capture from the dashboard conversation.
+- Prefill the relevant form without silently submitting it.
+- Preserve validation and approval boundaries.
 
-### M4 — Execution and progress reporting
-- Coordinate existing workflow capabilities.
-- Publish task lifecycle events and progress to the workspace.
-- Handle retries and failures explicitly.
+### Increment 4 — Review and recovery
+- Present the existing application summary in the copilot flow.
+- Preserve checkpoint/resume behaviour and fresh-review requirements after edits.
+- Add end-to-end coverage for the full objective-to-review journey.
 
-### M5 — Human intervention and approvals
-- Surface advisor-owned tasks and approval requests.
-- Preserve explicit approval interrupts and fresh-review requirements.
+A separate persistent task registry, specialist-agent orchestration, Java API integration and broader advisor workspace capabilities are deferred until this focused experience is proven.
 
-### M6 — Audit and observability
-- Record task transitions, actor, action, outcome and correlation identifiers.
-- Provide an advisor-readable activity history.
+## Acceptance criteria
 
-### M7 — End-to-end hardening
-- Validate complete journeys, restart behaviour, failure recovery and CI.
-
-## First milestone acceptance criteria
-
-- Advisor workspace is the primary application shell.
-- Advisor can initiate an account-opening objective from the workspace.
-- Existing AG-UI conversation and dynamic widgets continue to work.
-- Operational overview can show current application context and existing section status.
-- Task/activity areas have honest empty or informational states until the task registry is implemented; no fabricated agent activity.
-- Responsive layout works on desktop and narrower screens.
-- Existing backend and frontend tests remain green; new UI behaviour receives tests.
+- Advisor can initiate the sample joint brokerage objective from the copilot.
+- The workflow retrieves and assesses the existing client profile.
+- The execution plan reflects workflow state, not fabricated activity.
+- Joint-owner and risk actions are clearly visible and open the relevant forms.
+- Conversational capture can prefill information but does not bypass required form submission.
+- Existing AG-UI streaming, forms, checkpointing and approval interrupts continue to work.
+- Existing backend and frontend regression suites remain green.
