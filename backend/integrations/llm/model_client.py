@@ -173,7 +173,18 @@ async def extract_account_request(user_text: str) -> dict[str, Any]:
         user_text,
         re.IGNORECASE,
     )
-    if not explicit_joint_owner:
+    # In a joint account request, explicitly naming two people after "for"
+    # identifies both intended account holders. Keep the model's second-name
+    # extraction in this case, while still rejecting a single primary-client name.
+    named_joint_applicants = (
+        extracted.get("ownership", "").upper() in {"JOINT", "JOINT_TOD"}
+        and re.search(
+            r"\bfor\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\s+and\s+"
+            r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+(?=\s+(?:from|with|,|;|\.|$))",
+            user_text,
+        )
+    )
+    if not explicit_joint_owner and not named_joint_applicants:
         if extracted.get("joint_owner_name"):
             logger.info("Ignoring joint-owner name without explicit owner-role evidence")
         extracted["joint_owner_name"] = ""
