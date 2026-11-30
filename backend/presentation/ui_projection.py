@@ -20,8 +20,9 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
     product_type = str(state.get("product_type") or state.get("account_type") or "")
     joint_required = ownership in {"JOINT", "JOINT_TOD"}
     domain_assessment = assess_application(state)
+    joint_missing = domain_assessment["missing_fields"]["ACCOUNT_DETAILS"]
     joint_complete = (
-        domain_assessment["statuses"]["ACCOUNT_DETAILS"] == "COMPLETED"
+        not any(key in joint_missing for key in ("jointOwnerName", "jointOwnerTaxResidency"))
         if joint_required else True
     )
     joint_data_present = bool(
