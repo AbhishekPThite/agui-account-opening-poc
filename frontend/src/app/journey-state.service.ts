@@ -94,6 +94,7 @@ export class JourneyStateService {
     const visible: ChatMessage[] = [];
     const extracted: Record<string, unknown> = {};
     let suppressedCount = 0;
+    let hasNaturalReply = false;
     let assistantIndex = 0;
 
     messages.forEach((message, index) => {
@@ -121,13 +122,11 @@ export class JourneyStateService {
       // Drop empty placeholders and extractor headers that had no payload.
       if (content && content !== 'Account Opening Copilot') {
         visible.push({ ...message, content });
+        hasNaturalReply = true;
       }
     });
 
     if (suppressedCount > 0) {
-      const hasNaturalReply = visible.some(
-        (message, index) => message.role === 'agent' && index > lastAdvisorIndex && !!message.content
-      );
       if (!hasNaturalReply) {
         visible.push({
           id: crypto.randomUUID(),
