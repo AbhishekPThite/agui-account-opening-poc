@@ -16,6 +16,7 @@ export class AgUiEventProcessor {
     }
 
     if (event.type === 'RUN_FINISHED') {
+      this.journey.finalizeAssistantMessage();
       const outcome = event['outcome'] as
         { type?: string; interrupts?: Array<{ id?: string }> } | undefined;
       if (outcome?.type === 'interrupt') {
