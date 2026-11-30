@@ -78,7 +78,12 @@ export class AccountOpeningAgentComponent {
     const tasks = this.executionPlan;
     // Preserve workflow order: recommend the earliest unfinished task,
     // rather than jumping to a later task that happens to require action.
-    return tasks.find(task => task.status !== 'COMPLETED') ?? null;
+    // An actionable requirement should take precedence over informational
+    // in-progress/pending tasks so the advisor sees the next useful action.
+    return tasks.find(task => task.status === 'ACTION_REQUIRED')
+      ?? tasks.find(task => task.status === 'IN_PROGRESS')
+      ?? tasks.find(task => task.status === 'PENDING')
+      ?? null;
   }
 
   get recommendedActionTitle(): string {
