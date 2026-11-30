@@ -210,6 +210,8 @@
 .side-card-heading h2{margin:0;color:#23374d;font-size:15px;letter-spacing:-.015em}
 .summary-state,.manual-badge{flex:none;padding:5px 7px;border-radius:5px;background:#f1f4f7;color:#748195;font-size:9px;font-weight:800}
 .summary-state.summary-active{background:#edf7f1;color:#18734f}
+.summary-state.summary-complete{background:#eaf2fb;color:#285b8d}
+.summary-state.summary-attention{background:#fff5e8;color:#8a5818}
 .summary-client{display:flex;align-items:center;gap:10px;padding:14px 0 12px;margin-top:8px;border-bottom:1px solid #edf0f4}
 .client-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:#eaf0f8;color:#285b8d;font-size:14px;font-weight:800}
 .summary-client strong,.summary-client span{display:block}
