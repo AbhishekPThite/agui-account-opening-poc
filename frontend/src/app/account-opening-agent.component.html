@@ -11,7 +11,7 @@
 
       <p class="error" *ngIf="error()">{{error()}}</p>
 
-      <div class="chat-history" *ngIf="chatMessages().length; else objectiveStarter">
+      <div #chatHistory class="chat-history" (scroll)="onChatScroll()" *ngIf="chatMessages().length; else objectiveStarter">
         <article *ngFor="let message of chatMessages()"
           class="chat-message" [class.advisor-message]="message.role === 'advisor'"
           [class.agent-message]="message.role === 'agent'">
@@ -36,7 +36,7 @@
         </div>
       </ng-template>
 
-      <div class="recommended-action" *ngIf="uiState()">
+      <div class="recommended-action" *ngIf="uiState() && showRecommendedAction()">
         <div class="recommendation-icon">↗</div>
         <div class="recommendation-copy">
           <div class="card-eyebrow">NEXT RECOMMENDED ACTION</div>
@@ -47,6 +47,11 @@
           *ngIf="canOpenRecommendedAction && !pendingInterruptId()"
           (click)="openTask(recommendedTask!)" [disabled]="busy()">
           Open <span aria-hidden="true">→</span>
+        </button>
+        <button type="button" class="recommendation-dismiss"
+          aria-label="Dismiss next recommended action"
+          title="Dismiss" (click)="dismissRecommendedAction()">
+          <span aria-hidden="true">×</span>
         </button>
       </div>
 
