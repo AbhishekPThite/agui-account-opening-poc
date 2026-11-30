@@ -64,6 +64,44 @@ class JourneyStatusTests(unittest.TestCase):
         self.assertEqual(result["totalCount"], 5)
         self.assertEqual(result["currentStage"], "SUMMARY")
 
+    def test_chat_prefill_updates_next_action_without_completing_required_submission(self):
+        result = build_journey_status({
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "client_id": "C12345",
+            "client_profile": {"displayName": "Alex Morgan"},
+            "profile_assessment": {"actionRequired": []},
+            "product_type": "BROKERAGE",
+            "account_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "joint_owner_name": "Jordan Morgan",
+            "joint_owner_tax_residency": "US",
+            "joint_owner_capture_completed": False,
+            "risk_assessment": {},
+        })
+        tasks = {task["id"]: task for task in result["executionPlan"]}
+        self.assertEqual(
+            tasks["CAPTURE_JOINT_OWNER"]["title"],
+            "Review and submit joint-owner information",
+        )
+        self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
+        self.assertIn("Review and submit", tasks["CAPTURE_JOINT_OWNER"]["description"])
+
+    def test_chat_prefilled_risk_data_changes_next_action_to_review_and_submit(self):
+        result = build_journey_status({
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "client_id": "C12345",
+            "client_profile": {"displayName": "Alex Morgan"},
+            "profile_assessment": {"actionRequired": []},
+            "product_type": "BROKERAGE",
+            "account_type": "BROKERAGE",
+            "ownership": "INDIVIDUAL",
+            "risk_assessment": {"investmentObjectives": ["GROWTH"]},
+            "risk_assessment_completed": False,
+        })
+        task = next(item for item in result["executionPlan"] if item["id"] == "COMPLETE_RISK_ASSESSMENT")
+        self.assertEqual(task["title"], "Review and submit risk assessment")
+        self.assertEqual(task["status"], "ACTION_REQUIRED")
+
     def test_dashboard_exposes_section_level_action_statuses(self):
         state = {
             "client_id": "C12345",
