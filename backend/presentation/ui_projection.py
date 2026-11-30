@@ -66,8 +66,6 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         {
             "id": "CAPTURE_JOINT_OWNER",
             "title": (
-                "Submit joint-owner information"
-                if joint_data_present and not joint_complete else
                 "Provide joint-owner tax residency"
                 if state.get("joint_owner_name") and not state.get("joint_owner_tax_residency") else
                 "Capture joint-owner information"
@@ -82,7 +80,7 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
                 if joint_complete else
                 "Joint-owner details are not required for this registration."
                 if not joint_required else
-                "Submit the captured details. The application summary will consolidate the information."
+                "Joint-owner details captured and ready for the application summary."
                 if joint_data_present else
                 "Enter the missing joint-owner details. The application summary will consolidate the information."
             ),
