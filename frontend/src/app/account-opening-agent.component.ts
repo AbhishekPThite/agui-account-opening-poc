@@ -122,10 +122,14 @@ export class AccountOpeningAgentComponent {
         this.journey.setError('No pending approval was found. Start the account-opening journey again.');
         return;
       }
-      this.conversation.resume(interruptId, command.payload);
+      const action = command.payload.action === 'APPROVE' ? 'Approved application review' : 'Rejected application review';
+      this.conversation.resume(interruptId, command.payload, action);
       return;
     }
-    this.conversation.sendMessage(command.text);
+    const displayMessage = command.text.startsWith('POC_FORM_SUBMISSION:')
+      ? 'Submitted ' + (this.uiState()?.title ?? 'application form')
+      : command.text;
+    this.conversation.sendMessage(command.text, displayMessage);
   }
 
   statusLabel(status: string): string {
@@ -167,10 +171,15 @@ export class AccountOpeningAgentComponent {
       this.journey.setError('That application section is not supported.');
       return;
     }
-    this.conversation.sendMessage('POC_FORM_SUBMISSION:' + JSON.stringify({
-      formId: 'DASHBOARD_NAVIGATION',
-      section: sectionId
-    }));
+    const sectionLabel = this.journeySections.find(section => section.id === sectionId)?.label
+      ?? sectionId.replace(/_/g, ' ').toLowerCase();
+    this.conversation.sendMessage(
+      'POC_FORM_SUBMISSION:' + JSON.stringify({
+        formId: 'DASHBOARD_NAVIGATION',
+        section: sectionId
+      }),
+      'Opened ' + sectionLabel + ' for manual review'
+    );
   }
 
   sendJourneyMessage(): void {
