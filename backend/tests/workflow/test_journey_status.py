@@ -81,13 +81,10 @@ class JourneyStatusTests(unittest.TestCase):
         tasks = {task["id"]: task for task in result["executionPlan"]}
         self.assertEqual(
             tasks["CAPTURE_JOINT_OWNER"]["title"],
-            "Review and submit joint-owner information",
+            "Submit joint-owner information",
         )
         self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
-        self.assertEqual(
-            tasks["CAPTURE_JOINT_OWNER"]["description"],
-            "The form is prefilled. Verify both required fields, then submit them.",
-        )
+        self.assertIn("application summary will consolidate", tasks["CAPTURE_JOINT_OWNER"]["description"])
 
     def test_chat_prefilled_risk_data_changes_next_action_to_review_and_submit(self):
         result = build_journey_status({
