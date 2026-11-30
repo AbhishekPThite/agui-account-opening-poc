@@ -54,6 +54,19 @@ def build_state_updates(
         text, state.get("joint_owner_tax_residency", "")
     )
 
+    joint_owner_name = str(
+        extracted.get("jointOwnerName") or owner or state.get("joint_owner_name", "")
+    ).strip()
+    joint_owner_tax_residency = str(
+        extracted.get("jointOwnerTaxResidency") or tax
+        or state.get("joint_owner_tax_residency", "")
+    ).strip()
+    # Explicitly captured values from chat are valid workflow inputs. Once
+    # both mandatory fields exist, no separate form-review/submit step is needed.
+    joint_owner_details_complete = bool(
+        joint_owner_name and joint_owner_tax_residency
+    )
+
     beneficiary_values = {
         key: str(extracted.get(key, "")).strip()
         for key in ("beneficiaryFullName", "beneficiaryRelationship", "beneficiaryDateOfBirth")
@@ -116,15 +129,12 @@ def build_state_updates(
         "product_features_completed": (
             actions.product_features_submission or state.get("product_features_completed", False)
         ),
-        "joint_owner_name": str(
-            extracted.get("jointOwnerName") or owner or state.get("joint_owner_name", "")
-        ),
-        "joint_owner_tax_residency": str(
-            extracted.get("jointOwnerTaxResidency") or tax
-            or state.get("joint_owner_tax_residency", "")
-        ),
+        "joint_owner_name": joint_owner_name,
+        "joint_owner_tax_residency": joint_owner_tax_residency,
         "joint_owner_capture_completed": (
-            actions.joint_owner_submission or state.get("joint_owner_capture_completed", False)
+            joint_owner_details_complete
+            or actions.joint_owner_submission
+            or state.get("joint_owner_capture_completed", False)
         ),
         "messages": [AIMessage(content=assistant_answer)] if assistant_answer else [],
         "conversation_only": bool(assistant_answer),
