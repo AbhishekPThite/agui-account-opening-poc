@@ -1,4 +1,10 @@
 import { Component } from '@angular/core';
-import { AccountOpeningAgentComponent } from './account-opening-agent.component';
-@Component({selector:'app-root',standalone:true,imports:[AccountOpeningAgentComponent],template:'<app-account-opening-agent />'})
+import { AdvisorWorkspaceComponent } from './advisor-workspace.component';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [AdvisorWorkspaceComponent],
+  template: '<app-advisor-workspace />'
+})
 export class AppComponent {}
