@@ -15,6 +15,10 @@ export class AgUiEventProcessor {
       this.journey.applySnapshot(snapshot);
     }
 
+    if (event.type === 'STATE_DELTA') {
+      this.journey.applyStateDelta(event['delta']);
+    }
+
     if (event.type === 'RUN_FINISHED') {
       this.journey.finalizeAssistantMessage();
       const outcome = event['outcome'] as
