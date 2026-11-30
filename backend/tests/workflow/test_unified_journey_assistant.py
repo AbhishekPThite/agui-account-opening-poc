@@ -128,6 +128,28 @@ class UnifiedJourneyAssistantTests(unittest.TestCase):
         self.assertFalse(result["risk_assessment_completed"])
         self.assertFalse(result["product_features_completed"])
 
+    def test_joint_owner_chat_fallback_also_works_from_dashboard(self):
+        state = {
+            "messages": [HumanMessage(content="Jordan Lee is joint owner and tax resident in Singapore")],
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "product_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "client_profile": {"displayName": "Alex Morgan"},
+        }
+        with patch("workflow.nodes.model", object()), patch(
+            "workflow.nodes.extract_account_request", new=AsyncMock(return_value={})
+        ), patch(
+            "workflow.nodes.extract_risk_assessment", new=AsyncMock(return_value={})
+        ), patch(
+            "workflow.nodes.extract_product_features", new=AsyncMock(return_value={})
+        ):
+            result = asyncio.run(understand_request(state))
+
+        self.assertEqual(result["joint_owner_name"], "Jordan Lee")
+        self.assertEqual(result["joint_owner_tax_residency"], "Singapore")
+        self.assertFalse(result["conversation_only"])
+        self.assertEqual(route_after_request({**state, **result}), "dashboard")
+
     def test_product_question_does_not_mutate_values_or_complete_step(self):
         state = {
             "messages": [HumanMessage(content="Does this approve the credit facility?")],
