@@ -57,7 +57,7 @@ def classify_workflow_action(
         risk_assessment_prefill=(
             not form_submission and active_widget == "RISK_ASSESSMENT_FORM"
         ),
-        initial_journey_prefill=not form_submission and not active_widget,
+        initial_journey_prefill=not form_submission and active_widget in {"", "APPLICATION_DASHBOARD"},
         product_features_submission=form_id == "PRODUCT_FEATURES",
         product_features_prefill=(
             not form_submission and active_widget == "PRODUCT_FEATURES_FORM"
