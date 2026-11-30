@@ -53,24 +53,25 @@ async def extract_request_data(
         ) if model_enabled else {}
     elif active_widget == "PROFILE_ASSESSMENT":
         extracted = {}
-    else:
-        # Initial journey requests can prefill account, risk and product fields.
+    elif active_widget in {"", "APPLICATION_DASHBOARD"}:
+        # The initial objective and dashboard conversation can both prefill
+        # explicitly stated account, risk and product information.
         extracted = await extract_account_request_fn(text) if model_enabled else {}
-        if model_enabled and not active_widget:
-            initial_product = str(
+        if model_enabled:
+            active_product = str(
                 extracted.get("account_type") or extracted.get("productType")
                 or state.get("product_type") or state.get("account_type") or ""
             ).upper()
-            initial_risk = await extract_risk_assessment_fn(text)
-            extracted.update(initial_risk)
-            if initial_product in {"BROKERAGE", "CREDIT_FACILITY"}:
-                initial_schema = build_product_feature_requirements(initial_product)
-                initial_features = await extract_product_features_fn(
+            extracted.update(await extract_risk_assessment_fn(text))
+            if active_product in {"BROKERAGE", "CREDIT_FACILITY"}:
+                active_schema = build_product_feature_requirements(active_product)
+                extracted.update(await extract_product_features_fn(
                     text,
-                    product_type=initial_product,
-                    field_definitions=initial_schema["fields"],
-                )
-                extracted.update(initial_features)
+                    product_type=active_product,
+                    field_definitions=active_schema["fields"],
+                ))
+    else:
+        extracted = {}
 
     if not any(str(value).strip() for value in extracted.values()):
         assistant_answer = await answer_journey_question_fn(
