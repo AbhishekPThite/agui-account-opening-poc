@@ -84,7 +84,7 @@ def build_graph(
             "open_section": "open_dashboard_section",
             "capture_profile": "prepare_profile_capture",
             "joint_owner": "prepare_joint_owner_capture",
-            "stay": END,
+            "stay": "publish_journey_status",
         },
     )
     workflow.add_edge("prepare_joint_owner_capture", "publish_journey_status")
