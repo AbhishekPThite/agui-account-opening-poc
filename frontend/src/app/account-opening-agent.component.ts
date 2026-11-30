@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ConversationService } from './conversation.service';
 import { JourneyStateService } from './journey-state.service';
 import { WidgetInteractionService } from './widget-interaction.service';
+import { ExecutionTask } from './models/agent-ui.model';
 import { WidgetRendererComponent } from './widgets/widget-renderer.component';
 
 @Component({
@@ -13,7 +14,7 @@ import { WidgetRendererComponent } from './widgets/widget-renderer.component';
   templateUrl: './account-opening-agent.component.html'
 })
 export class AccountOpeningAgentComponent {
-  prompt = signal('Open a joint brokerage account for client C12345.');
+  prompt = signal('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin, add the existing client profile, and prepare the application for review.');
   conversationText = signal('');
 
   readonly events = this.journey.events;
@@ -28,6 +29,10 @@ export class AccountOpeningAgentComponent {
     private readonly journey: JourneyStateService,
     private readonly widgetInteractions: WidgetInteractionService
   ) {}
+
+  get executionPlan(): ExecutionTask[] {
+    return this.uiState()?.journeyStatus?.executionPlan ?? [];
+  }
 
   start(): void {
     if (this.busy()) return;
@@ -49,8 +54,12 @@ export class AccountOpeningAgentComponent {
     this.conversation.sendMessage(command.text);
   }
 
-  completionPercent(): number {
-    return this.journey.completionPercent();
+  statusLabel(status: string): string {
+    return status.replace(/_/g, ' ').toLowerCase().replace(/^./, value => value.toUpperCase());
+  }
+
+  openTask(task: ExecutionTask): void {
+    if (task.sectionId) this.openSection(task.sectionId);
   }
 
   openSection(sectionId: string): void {
@@ -67,10 +76,6 @@ export class AccountOpeningAgentComponent {
       formId: 'DASHBOARD_NAVIGATION',
       section: sectionId
     }));
-  }
-
-  returnToDashboard(): void {
-    this.openSection('DASHBOARD');
   }
 
   sendJourneyMessage(): void {
