@@ -504,6 +504,8 @@ def regex_edit_extraction(text: str) -> dict[str, str]:
         "ownership": r"ownership\s+(?:to|is)\s+(JOINT|INDIVIDUAL)",
         "joint_owner_name": r"(?:joint owner|co-owner)(?: name)?\s+(?:to|is)\s+([A-Za-z][A-Za-z .'-]+?)(?:\.|,|;|$)",
         "joint_owner_tax_residency": r"(?:joint owner(?:'s)? )?tax residency\s+(?:to|is)\s+([A-Za-z][A-Za-z .'-]+?)(?:\.|,|;|$)",
+        "account_nickname": r"(?:account nickname|nickname)\s+(?:to|is)\s+([A-Za-z0-9][A-Za-z0-9 ._'-]*?)(?:\.|,|;|$)",
+        "margin_option": r"margin\s+(?:option\s+)?(?:to|is)\s+(NONE|MARGIN)\b",
     }
     return {
         key: extract_value(pattern, text)
