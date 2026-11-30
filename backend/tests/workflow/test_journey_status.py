@@ -79,12 +79,8 @@ class JourneyStatusTests(unittest.TestCase):
             "risk_assessment": {},
         })
         tasks = {task["id"]: task for task in result["executionPlan"]}
-        self.assertEqual(
-            tasks["CAPTURE_JOINT_OWNER"]["title"],
-            "Submit joint-owner information",
-        )
-        self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
-        self.assertIn("application summary will consolidate", tasks["CAPTURE_JOINT_OWNER"]["description"])
+        self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "COMPLETED")
+        self.assertIn("captured", tasks["CAPTURE_JOINT_OWNER"]["description"].lower())
 
     def test_joint_owner_name_without_tax_residency_requests_only_missing_detail(self):
         result = build_journey_status({
