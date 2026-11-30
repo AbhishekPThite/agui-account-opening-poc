@@ -155,6 +155,14 @@ def build_journey_status(state: AccountOpeningState) -> dict[str, Any]:
             for section_id, label, description in stage_definitions
         ],
         "executionPlan": build_execution_plan(state),
+        "applicationSummary": {
+            "clientName": state.get("client_profile", {}).get("displayName", ""),
+            "clientId": str(state.get("client_id", "")),
+            "productType": str(state.get("product_type") or state.get("account_type") or ""),
+            "ownership": str(state.get("ownership", "")),
+            "accountNickname": str(state.get("account_nickname", "")),
+            "marginOption": str(state.get("margin_option", "NONE")),
+        },
     }
 
 
