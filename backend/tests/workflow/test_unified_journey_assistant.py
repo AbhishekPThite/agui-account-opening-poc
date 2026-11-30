@@ -120,7 +120,7 @@ class UnifiedJourneyAssistantTests(unittest.TestCase):
         self.assertEqual(result["risk_assessment"]["investmentTimeHorizon"], "5_TO_10_YEARS")
         self.assertEqual(result["risk_assessment"]["liquidityNeeds"], "MEDIUM")
         self.assertEqual(result["risk_assessment"]["riskTolerance"], "MODERATE")
-        self.assertEqual(result["risk_assessment"]["investmentObjectives"], "GROWTH, INCOME")
+        self.assertEqual(result["risk_assessment"]["investmentObjectives"], ["GROWTH", "INCOME"])
         self.assertEqual(result["product_features"]["optionsTradingElection"], "YES")
         self.assertEqual(result["product_features"]["cashSweepVehicle"], "BDP")
         self.assertEqual(result["product_features"]["mutualFundsTaxLotMethod"], "FIRST_IN_FIRST_OUT")
@@ -206,7 +206,7 @@ class UnifiedJourneyAssistantTests(unittest.TestCase):
             result = asyncio.run(understand_request(state))
 
         self.assertEqual(result["joint_owner_tax_residency"], "Singapore")
-        self.assertEqual(result["risk_assessment"]["investmentObjectives"], "GROWTH")
+        self.assertEqual(result["risk_assessment"]["investmentObjectives"], ["GROWTH"])
         self.assertEqual(result["risk_assessment"]["investmentTimeHorizon"], "OVER_10_YEARS")
         self.assertFalse(result["risk_assessment_completed"])
         self.assertFalse(result["conversation_only"])
