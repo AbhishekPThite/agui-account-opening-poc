@@ -80,68 +80,107 @@ export class JourneyStateService {
 
   finalizeAssistantMessage(): void {
     const messages = this.chatMessages();
-    const last = messages[messages.length - 1];
-    if (!last || last.role !== 'agent') return;
+    const lastAdvisorIndex = messages.map(item => item.role).lastIndexOf('advisor');
+    const visible: ChatMessage[] = [];
+    const extracted: Record<string, unknown> = {};
+    let suppressedCount = 0;
 
-    const formatted = this.formatStructuredAssistantResponse(last.content);
-    this.chatMessages.update(items => {
-      const copy = [...items];
-      copy[copy.length - 1] = { ...last, content: formatted };
-      return copy;
+    messages.forEach((message, index) => {
+      if (message.role !== 'agent' || index <= lastAdvisorIndex) {
+        visible.push(message);
+        return;
+      }
+
+      const payload = this.readStructuredExtraction(message.content);
+      if (payload) {
+        Object.assign(extracted, payload);
+        suppressedCount += 1;
+        return;
+      }
+
+      visible.push({ ...message, content: message.content.trim() });
     });
-    this.assistantText.update(items => {
-      const copy = [...items];
-      if (copy.length) copy[copy.length - 1] = formatted;
-      return copy;
-    });
-  }
 
-  private formatStructuredAssistantResponse(content: string): string {
-    const start = content.indexOf('{');
-    const end = content.lastIndexOf('}');
-    if (start < 0 || end <= start) return content.trim();
-
-    let payload: Record<string, unknown>;
-    try {
-      payload = JSON.parse(content.slice(start, end + 1)) as Record<string, unknown>;
-    } catch {
-      return content.trim();
+    if (suppressedCount > 0) {
+      const hasNaturalReply = visible.some(
+        (message, index) => message.role === 'agent' && index > lastAdvisorIndex && !!message.content
+      );
+      if (!hasNaturalReply) {
+        visible.push({
+          id: crypto.randomUUID(),
+          role: 'agent',
+          content: this.buildAdvisorSummary(extracted)
+        });
+      }
     }
 
-    const labels: Record<string, string> = {
-      client_id: 'Client ID',
-      account_type: 'Product',
-      ownership: 'Registration',
-      joint_owner_name: 'Joint owner',
-      joint_owner_tax_residency: 'Joint-owner tax residency',
-      account_nickname: 'Account nickname',
-      margin_option: 'Margin'
-    };
-    const recognized = Object.keys(labels).filter(key => key in payload);
-    if (recognized.length < 2) return content.trim();
+    this.chatMessages.set(visible);
+    this.assistantText.set(
+      visible.filter(message => message.role === 'agent').map(message => message.content)
+    );
+  }
 
-    const displayValue = (key: string, raw: unknown): string => {
-      const value = String(raw ?? '').trim();
-      if (!value) return '';
-      const normalized = value.toUpperCase();
-      if (key === 'account_type') return normalized === 'BROKERAGE' ? 'Brokerage' : normalized.replace(/_/g, ' ');
-      if (key === 'ownership') return normalized.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
-      if (key === 'margin_option') return normalized === 'MARGIN' ? 'Enabled' : 'Not enabled';
-      return value;
-    };
+  private readStructuredExtraction(content: string): Record<string, unknown> | null {
+    const start = content.indexOf('{');
+    const end = content.lastIndexOf('}');
+    if (start < 0 || end <= start) return null;
 
-    const captured = recognized
-      .map(key => ({ label: labels[key], value: displayValue(key, payload[key]) }))
-      .filter(item => !!item.value);
-    const missing = recognized
-      .filter(key => !String(payload[key] ?? '').trim())
-      .map(key => labels[key]);
+    try {
+      const payload = JSON.parse(content.slice(start, end + 1)) as Record<string, unknown>;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+      const keys = Object.keys(payload);
+      const knownExtractionKeys = [
+        'client_id', 'account_type', 'ownership', 'joint_owner_name',
+        'joint_owner_tax_residency', 'account_nickname', 'margin_option',
+        'investmentObjectives', 'investmentTimeHorizon', 'liquidityNeeds',
+        'riskTolerance'
+      ];
+      const known = keys.filter(key => knownExtractionKeys.includes(key)).length;
+      const stringValues = keys.every(key => typeof payload[key] === 'string');
+      const emptyFeaturePayload = keys.length >= 3 &&
+        stringValues && keys.every(key => !String(payload[key] ?? '').trim());
+      return known >= 2 || emptyFeaturePayload ? payload : null;
+    } catch {
+      return null;
+    }
+  }
 
-    const lines = captured.map(item => `• ${item.label}: ${item.value}`);
-    const response = ['I’ve captured the following account details:', ...lines];
-    if (missing.length) response.push('', `Still required: ${missing.join(', ')}.`);
-    response.push('', 'I’ll keep the recommended next action aligned with the latest workflow status.');
-    return response.join('\n');
+  private buildAdvisorSummary(extracted: Record<string, unknown>): string {
+    const value = (key: string): string => String(extracted[key] ?? '').trim();
+    const details: string[] = [];
+    const product = value('account_type');
+    const ownership = value('ownership');
+    const owner = value('joint_owner_name');
+    const margin = value('margin_option');
+
+    if (product) details.push(product === 'BROKERAGE' ? 'brokerage' : product.replace(/_/g, ' ').toLowerCase());
+    if (ownership) details.push(ownership.replace(/_/g, ' ').toLowerCase());
+    const accountDescription = details.length ? details.join(' ') + ' account' : 'account';
+    let response = `I’ve captured your request for a ${accountDescription}`;
+    if (owner) response += ` with ${owner} as the joint owner`;
+    if (margin) response += margin === 'MARGIN' ? ', with margin enabled' : ', without margin';
+    response += '.';
+
+    const capturedRisk = [
+      ['investmentObjectives', 'investment objectives'],
+      ['investmentTimeHorizon', 'investment time horizon'],
+      ['liquidityNeeds', 'liquidity needs'],
+      ['riskTolerance', 'risk tolerance']
+    ].filter(([key]) => value(key));
+
+    if (capturedRisk.length) {
+      response += ' I’ve also captured the stated risk-profile details: ' +
+        capturedRisk.map(([key, label]) => `${label}: ${value(key)}`).join('; ') + '.';
+    }
+
+    const status = this.uiState()?.journeyStatus;
+    const nextTask = status?.executionPlan?.find(task => task.status !== 'COMPLETED');
+    if (nextTask) {
+      response += ` Next recommended action: ${nextTask.title}. ${nextTask.description}`;
+    } else {
+      response += ' The application workspace has been refreshed with the latest workflow status.';
+    }
+    return response;
   }
 
   setInterrupt(interruptId: string | null): void {
