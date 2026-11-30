@@ -65,7 +65,11 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         },
         {
             "id": "CAPTURE_JOINT_OWNER",
-            "title": "Capture joint-owner information",
+            "title": (
+                "Review and submit joint-owner information"
+                if joint_data_present and not joint_complete else
+                "Capture joint-owner information"
+            ),
             "status": (
                 "COMPLETED" if joint_complete or not joint_required
                 else "ACTION_REQUIRED" if account_configured
@@ -83,7 +87,11 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         },
         {
             "id": "COMPLETE_RISK_ASSESSMENT",
-            "title": "Complete risk assessment",
+            "title": (
+                "Review and submit risk assessment"
+                if risk_data_present and not state.get("risk_assessment_completed")
+                else "Complete risk assessment"
+            ),
             "status": (
                 "COMPLETED" if state.get("risk_assessment_completed")
                 else "ACTION_REQUIRED" if account_configured and profile
