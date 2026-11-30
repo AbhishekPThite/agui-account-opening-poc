@@ -232,5 +232,40 @@ class JourneyStatusTests(unittest.TestCase):
         self.assertFalse(any(item["missing"] for item in risk_fields.values()))
 
 
+    def test_execution_plan_projects_completed_and_advisor_action_tasks(self):
+        result = build_journey_status({
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "client_id": "C12345",
+            "client_profile": {"displayName": "Alex Morgan"},
+            "profile_assessment": {"sections": [], "actionRequired": []},
+            "product_type": "BROKERAGE",
+            "account_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "margin_option": "MARGIN",
+            "joint_owner_name": "Jordan Morgan",
+            "joint_owner_tax_residency": "",
+            "risk_assessment_completed": False,
+        })
+        tasks = {task["id"]: task for task in result["executionPlan"]}
+        self.assertEqual(tasks["RETRIEVE_CLIENT_PROFILE"]["status"], "COMPLETED")
+        self.assertEqual(tasks["CONFIGURE_ACCOUNT"]["status"], "COMPLETED")
+        self.assertIn("margin enabled", tasks["CONFIGURE_ACCOUNT"]["description"])
+        self.assertEqual(tasks["ASSESS_CLIENT_PROFILE"]["status"], "COMPLETED")
+        self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
+        self.assertEqual(tasks["COMPLETE_RISK_ASSESSMENT"]["status"], "ACTION_REQUIRED")
+        self.assertEqual(tasks["PREPARE_APPLICATION_SUMMARY"]["status"], "PENDING")
+
+    def test_joint_owner_task_opens_joint_owner_form_when_account_was_configured_from_prompt(self):
+        result = open_dashboard_section({
+            "requested_section": "ACCOUNT_DETAILS",
+            "product_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "joint_owner_name": "Jordan Morgan",
+            "joint_owner_tax_residency": "",
+            "account_setup_complete": False,
+        })
+        self.assertEqual(result["ui"]["widgetId"], "JOINT_OWNER_FORM")
+
+
 if __name__ == "__main__":
     unittest.main()
