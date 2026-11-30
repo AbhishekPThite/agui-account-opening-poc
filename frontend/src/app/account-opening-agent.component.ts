@@ -20,6 +20,7 @@ export class AccountOpeningAgentComponent implements AfterViewChecked {
   readonly mobilePanel = signal<'chat' | 'application'>('chat');
   @ViewChild('chatHistory') private chatHistory?: ElementRef<HTMLDivElement>;
   private shouldAutoScrollChat = true;
+  private lastChatScrollHeight = 0;
 
   readonly chatMessages = this.journey.chatMessages;
   readonly uiState = this.journey.uiState;
@@ -29,9 +30,15 @@ export class AccountOpeningAgentComponent implements AfterViewChecked {
 
   ngAfterViewChecked(): void {
     const element = this.chatHistory?.nativeElement;
-    if (!element || !this.shouldAutoScrollChat) return;
-    if (element.scrollTop + element.clientHeight < element.scrollHeight) {
-      element.scrollTop = element.scrollHeight;
+    if (!element) return;
+
+    // Only follow newly rendered content. Do not repeatedly force the scroll
+    // position during Angular change detection while the advisor reads history.
+    if (element.scrollHeight !== this.lastChatScrollHeight) {
+      this.lastChatScrollHeight = element.scrollHeight;
+      if (this.shouldAutoScrollChat) {
+        element.scrollTop = element.scrollHeight;
+      }
     }
   }
 
