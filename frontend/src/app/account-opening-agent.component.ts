@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ConversationService } from './conversation.service';
 import { JourneyStateService } from './journey-state.service';
 import { WidgetInteractionService } from './widget-interaction.service';
-import { ExecutionTask } from './models/agent-ui.model';
+import { ExecutionTask, JourneySection } from './models/agent-ui.model';
 import { WidgetRendererComponent } from './widgets/widget-renderer.component';
 
 @Component({
@@ -17,8 +17,7 @@ export class AccountOpeningAgentComponent {
   prompt = signal('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin, add the existing client profile, and prepare the application for review.');
   conversationText = signal('');
 
-  readonly events = this.journey.events;
-  readonly assistantText = this.journey.assistantText;
+  readonly chatMessages = this.journey.chatMessages;
   readonly uiState = this.journey.uiState;
   readonly busy = this.journey.busy;
   readonly error = this.journey.error;
@@ -30,20 +29,75 @@ export class AccountOpeningAgentComponent {
     private readonly widgetInteractions: WidgetInteractionService
   ) {}
 
+  get journeySections(): JourneySection[] {
+    return this.uiState()?.journeyStatus?.sections ?? [];
+  }
+
   get executionPlan(): ExecutionTask[] {
     return this.uiState()?.journeyStatus?.executionPlan ?? [];
   }
 
-  get advisorActionTasks(): ExecutionTask[] {
-    return this.executionPlan.filter(task => task.status === 'ACTION_REQUIRED');
+  get completionPercent(): number {
+    const status = this.uiState()?.journeyStatus;
+    return status?.totalCount
+      ? Math.round((status.completedCount / status.totalCount) * 100)
+      : 0;
   }
 
-  get hasAdvisorActions(): boolean {
-    return this.advisorActionTasks.length > 0;
+  get clientName(): string {
+    const data = this.uiState()?.data ?? {};
+    return String(data['clientName'] ?? data['displayName'] ?? 'Client profile pending');
+  }
+
+  get clientId(): string {
+    return String(this.uiState()?.data?.['clientId'] ?? 'Not retrieved');
+  }
+
+  get productLabel(): string {
+    const data = this.uiState()?.data ?? {};
+    return String(data['productType'] ?? data['accountType'] ?? 'Not selected');
+  }
+
+  get registrationLabel(): string {
+    return String(this.uiState()?.data?.['ownership'] ?? 'Not selected');
+  }
+
+  get recommendedTask(): ExecutionTask | null {
+    const tasks = this.executionPlan;
+    return tasks.find(task => task.status === 'ACTION_REQUIRED')
+      ?? tasks.find(task => task.status === 'IN_PROGRESS')
+      ?? tasks.find(task => task.status === 'PENDING')
+      ?? null;
+  }
+
+  get recommendedActionTitle(): string {
+    if (!this.uiState()) return 'Start an account-opening objective';
+    if (this.pendingInterruptId()) return 'Review or amend the application';
+    if (this.recommendedTask) return this.recommendedTask.title;
+    return 'Review application summary';
+  }
+
+  get recommendedActionDescription(): string {
+    if (!this.uiState()) return 'Describe the outcome you want the copilot to prepare.';
+    if (this.pendingInterruptId()) return 'The application is waiting for your explicit review decision.';
+    return this.recommendedTask?.description ?? 'The required preparation appears complete.';
+  }
+
+  get canOpenRecommendedAction(): boolean {
+    const task = this.recommendedTask;
+    return !!task && !!task.sectionId && this.canOpenTask(task);
+  }
+
+  get activeSectionId(): string | null {
+    return this.uiState()?.journeyStatus?.currentStage ?? null;
+  }
+
+  get applicationData(): Record<string, unknown> {
+    return this.uiState()?.data ?? {};
   }
 
   start(): void {
-    if (this.busy()) return;
+    if (this.busy() || !this.prompt().trim()) return;
     this.conversationText.set('');
     this.conversation.start(this.prompt());
   }
@@ -66,13 +120,17 @@ export class AccountOpeningAgentComponent {
     return status.replace(/_/g, ' ').toLowerCase().replace(/^./, value => value.toUpperCase());
   }
 
+  sectionStatusClass(status: string): string {
+    return 'status-' + status.toLowerCase().replace(/_/g, '-');
+  }
+
   canOpenTask(task: ExecutionTask): boolean {
     if (task.status === 'ACTION_REQUIRED') return true;
     if (task.id !== 'PREPARE_APPLICATION_SUMMARY') return false;
     const tasksReady = this.executionPlan
       .filter(item => item.id !== 'PREPARE_APPLICATION_SUMMARY')
       .every(item => item.status === 'COMPLETED');
-    const sectionsReady = (this.uiState()?.journeyStatus?.sections ?? [])
+    const sectionsReady = this.journeySections
       .every(section => section.id === 'SUMMARY' || section.status === 'COMPLETED');
     return tasksReady && sectionsReady;
   }
