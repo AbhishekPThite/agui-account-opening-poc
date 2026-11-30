@@ -30,6 +30,8 @@ EDITABLE_FIELDS = {
     "ownership": "ownership",
     "joint_owner_name": "joint_owner_name",
     "joint_owner_tax_residency": "joint_owner_tax_residency",
+    "account_nickname": "account_nickname",
+    "margin_option": "margin_option",
 }
 
 
@@ -537,6 +539,10 @@ async def apply_review_edit(state: AccountOpeningState, decision: dict[str, Any]
         updates.pop("ownership")
     if "account_type" in updates and updates["account_type"] not in {"BROKERAGE", "CREDIT_FACILITY"}:
         updates.pop("account_type")
+    if "margin_option" in updates and updates["margin_option"].upper() not in {"NONE", "MARGIN"}:
+        updates.pop("margin_option")
+    if "margin_option" in updates:
+        updates["margin_option"] = updates["margin_option"].upper()
 
     if not updates:
         return {
@@ -545,9 +551,12 @@ async def apply_review_edit(state: AccountOpeningState, decision: dict[str, Any]
             "messages": [AIMessage(content="That value is not supported by this POC. Please use a supported product type or registration type.")],
         }
 
+    if "account_type" in updates:
+        updates["product_type"] = updates["account_type"]
     logger_message = ", ".join(f"{key}={value}" for key, value in updates.items())
     return {
         **updates,
+        "draft_idempotency_key": "",
         "approval_status": "PENDING",
         "review_action": "EDIT",
         "application": {},
