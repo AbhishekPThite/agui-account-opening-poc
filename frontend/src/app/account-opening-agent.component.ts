@@ -66,6 +66,14 @@ export class AccountOpeningAgentComponent {
     return String(summary?.ownership || this.uiState()?.data?.['ownership'] || 'Not selected');
   }
 
+  get accountNickname(): string {
+    return String(this.uiState()?.journeyStatus?.applicationSummary?.accountNickname || 'Not set');
+  }
+
+  get marginOption(): string {
+    return String(this.uiState()?.journeyStatus?.applicationSummary?.marginOption || 'NONE');
+  }
+
   get recommendedTask(): ExecutionTask | null {
     const tasks = this.executionPlan;
     return tasks.find(task => task.status === 'ACTION_REQUIRED')
