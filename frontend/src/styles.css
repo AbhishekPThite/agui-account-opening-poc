@@ -592,7 +592,7 @@ body { overflow:hidden; }
 /* Consistent outer breathing room and a compact, fixed review decision area. */
 @media (min-width: 981px) {
   .advisor-workspace-grid {
-    padding: 14px;
+    padding: 20px 14px 6px;
     gap: 14px;
   }
   .manual-form-card {
