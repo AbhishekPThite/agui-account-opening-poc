@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 
 from unittest.mock import patch
 
+from integrations.java.enterprise_api import JavaExperienceApi, MOCK_DRAFTS_BY_KEY
 from workflow.nodes import apply_review_edit, create_draft
 
 
@@ -64,6 +65,51 @@ class ApprovalSafeguardTests(unittest.TestCase):
         self.assertEqual(result["account_type"], "CREDIT_FACILITY")
         self.assertEqual(result["product_type"], "CREDIT_FACILITY")
         self.assertEqual(result["draft_idempotency_key"], "")
+
+
+    def test_mock_draft_api_returns_same_draft_for_repeated_idempotency_key(self):
+        async def run():
+            adapter = JavaExperienceApi()
+            key = "approval-retry-idempotency-test"
+            MOCK_DRAFTS_BY_KEY.pop(key, None)
+            request = {
+                "clientId": "C12345",
+                "accountType": "BROKERAGE",
+                "productType": "BROKERAGE",
+                "ownership": "INDIVIDUAL",
+            }
+            try:
+                first = await adapter.create_draft(request, key)
+                second = await adapter.create_draft(request, key)
+                self.assertEqual(first["applicationId"], second["applicationId"])
+                self.assertEqual(first, second)
+            finally:
+                MOCK_DRAFTS_BY_KEY.pop(key, None)
+
+        asyncio.run(run())
+
+    def test_mock_draft_api_creates_new_draft_for_new_review_key(self):
+        async def run():
+            adapter = JavaExperienceApi()
+            first_key = "approval-review-version-one"
+            second_key = "approval-review-version-two"
+            MOCK_DRAFTS_BY_KEY.pop(first_key, None)
+            MOCK_DRAFTS_BY_KEY.pop(second_key, None)
+            request = {
+                "clientId": "C12345",
+                "accountType": "BROKERAGE",
+                "productType": "BROKERAGE",
+                "ownership": "INDIVIDUAL",
+            }
+            try:
+                first = await adapter.create_draft(request, first_key)
+                second = await adapter.create_draft(request, second_key)
+                self.assertNotEqual(first["applicationId"], second["applicationId"])
+            finally:
+                MOCK_DRAFTS_BY_KEY.pop(first_key, None)
+                MOCK_DRAFTS_BY_KEY.pop(second_key, None)
+
+        asyncio.run(run())
 
     def test_draft_creation_is_blocked_without_explicit_approval(self):
         draft_api = AsyncMock()
