@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refactor/workshop-1-state-contracts
+      - feature/advisor-agentic-workspace
   pull_request:
     branches:
       - refactor/workshop-1-state-contracts
