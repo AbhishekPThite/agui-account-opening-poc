@@ -86,6 +86,20 @@ class JourneyStatusTests(unittest.TestCase):
         self.assertEqual(tasks["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
         self.assertIn("application summary will consolidate", tasks["CAPTURE_JOINT_OWNER"]["description"])
 
+    def test_joint_owner_name_without_tax_residency_requests_only_missing_detail(self):
+        result = build_journey_status({
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "product_type": "BROKERAGE",
+            "account_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "joint_owner_name": "Abhishek",
+            "joint_owner_tax_residency": "",
+            "joint_owner_capture_completed": False,
+        })
+        task = next(item for item in result["executionPlan"] if item["id"] == "CAPTURE_JOINT_OWNER")
+        self.assertEqual(task["title"], "Provide joint-owner tax residency")
+        self.assertIn("application summary will consolidate", task["description"])
+
     def test_chat_prefilled_risk_data_changes_next_action_to_review_and_submit(self):
         result = build_journey_status({
             "ui": {"widgetId": "APPLICATION_DASHBOARD"},
