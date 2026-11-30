@@ -146,9 +146,9 @@ export class JourneyStateService {
       ];
       const known = keys.filter(key => knownExtractionKeys.includes(key)).length;
       const stringValues = keys.every(key => typeof payload[key] === 'string');
-      const emptyFeaturePayload = keys.length >= 3 &&
-        stringValues && keys.every(key => !String(payload[key] ?? '').trim());
-      return known >= 2 || emptyFeaturePayload ? payload : null;
+      // Structured extractor responses use flat string-only objects, including
+      // dynamic product-feature schemas whose field names vary by product.
+      return (known >= 2 || (keys.length >= 3 && stringValues)) ? payload : null;
     } catch {
       return null;
     }
