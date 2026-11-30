@@ -1,6 +1,10 @@
 <main class="advisor-copilot">
   <div class="advisor-workspace-grid">
-    <section class="copilot-chat-panel" [class.chat-has-messages]="chatMessages().length > 0">
+    <nav class="mobile-workspace-tabs" aria-label="Workspace panels">
+      <button type="button" [class.active]="mobilePanel() === 'chat'" [attr.aria-pressed]="mobilePanel() === 'chat'" (click)="mobilePanel.set('chat')">Copilot</button>
+      <button type="button" [class.active]="mobilePanel() === 'application'" [attr.aria-pressed]="mobilePanel() === 'application'" (click)="mobilePanel.set('application')">Application</button>
+    </nav>
+    <section class="copilot-chat-panel" [class.mobile-panel-hidden]="mobilePanel() !== 'chat'" [class.chat-has-messages]="chatMessages().length > 0">
       <div class="chat-panel-heading">
         <div>
           <div class="card-eyebrow">CONVERSATIONAL WORKSPACE</div>
@@ -89,7 +93,7 @@
       </div>
     </section>
 
-    <aside class="application-side-panel">
+    <aside class="application-side-panel" [class.mobile-panel-hidden]="mobilePanel() !== 'application'">
       <section class="side-card application-summary">
         <div class="side-card-heading">
           <div>
