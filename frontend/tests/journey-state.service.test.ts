@@ -6,6 +6,7 @@ test('starts with an empty journey state', () => {
   const state = new JourneyStateService();
   assert.deepEqual(state.events(), []);
   assert.deepEqual(state.assistantText(), []);
+  assert.deepEqual(state.chatMessages(), []);
   assert.equal(state.uiState(), null);
   assert.equal(state.busy(), false);
   assert.equal(state.error(), '');
@@ -40,6 +41,22 @@ test('accumulates streamed assistant text in the current message', () => {
   assert.deepEqual(state.assistantText(), ['Hello world', 'Next']);
 });
 
+test('keeps advisor prompts and streamed agent responses in chat history', () => {
+  const state = new JourneyStateService();
+  state.addAdvisorMessage('Open a joint brokerage account');
+  state.appendAssistantMessage();
+  state.appendAssistantText('I will retrieve ');
+  state.appendAssistantText('the client profile.');
+
+  assert.deepEqual(
+    state.chatMessages().map(message => [message.role, message.content]),
+    [
+      ['advisor', 'Open a joint brokerage account'],
+      ['agent', 'I will retrieve the client profile.']
+    ]
+  );
+});
+
 test('calculates completion percentage and safely handles an empty journey', () => {
   const state = new JourneyStateService();
   assert.equal(state.completionPercent(), 0);
@@ -64,6 +81,7 @@ test('reset clears state, errors, interrupts and busy status', () => {
   state.reset();
   assert.deepEqual(state.events(), []);
   assert.deepEqual(state.assistantText(), []);
+  assert.deepEqual(state.chatMessages(), []);
   assert.equal(state.pendingInterruptId(), null);
   assert.equal(state.error(), '');
   assert.equal(state.busy(), false);
