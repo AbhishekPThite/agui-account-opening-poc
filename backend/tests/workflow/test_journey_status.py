@@ -267,6 +267,24 @@ class JourneyStatusTests(unittest.TestCase):
         self.assertEqual(result["ui"]["widgetId"], "JOINT_OWNER_FORM")
 
 
+    def test_journey_status_includes_persistent_application_summary(self):
+        result = build_journey_status({
+            "client_id": "C12345",
+            "client_profile": {"displayName": "Alex Morgan"},
+            "product_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "account_nickname": "Family Brokerage",
+            "margin_option": "MARGIN",
+        })
+        self.assertEqual(result["applicationSummary"], {
+            "clientName": "Alex Morgan",
+            "clientId": "C12345",
+            "productType": "BROKERAGE",
+            "ownership": "JOINT",
+            "accountNickname": "Family Brokerage",
+            "marginOption": "MARGIN",
+        })
+
     def test_joint_owner_data_is_not_complete_until_explicit_form_submission(self):
         state = {
             "ownership": "JOINT",
