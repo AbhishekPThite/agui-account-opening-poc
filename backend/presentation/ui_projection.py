@@ -41,7 +41,7 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
         {
             "id": "CONFIGURE_ACCOUNT",
             "title": "Configure account",
-            "status": "COMPLETED" if account_configured else "IN_PROGRESS" if state.get("account_setup_complete") else "PENDING",
+            "status": "COMPLETED" if account_configured else "ACTION_REQUIRED" if profile or state.get("client_id") else "PENDING",
             "description": (
                 f"{ownership.title()} {product_type.replace('_', ' ').title()}, "
                 f"{'margin enabled' if state.get('margin_option') == 'MARGIN' else 'margin not enabled'}."
