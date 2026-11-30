@@ -82,6 +82,21 @@ class RiskAssessmentTests(unittest.TestCase):
         self.assertEqual(result["risk_assessment"]["riskTolerance"], "MODERATE")
         self.assertFalse(result["risk_assessment_completed"])
 
+    def test_conversational_prefill_ignores_unsupported_enum_values(self):
+        from domain.validation import validate_risk_assessment
+
+        result = validate_risk_assessment({
+            "investmentObjectives": "growth, income",
+            "riskTolerance": "super high",
+            "investmentTimeHorizon": "5_to_10_years",
+            "liquidityNeeds": "unknown",
+        }, requested=True, submission=False)
+
+        self.assertEqual(result["investmentObjectives"], ["GROWTH", "INCOME"])
+        self.assertEqual(result["investmentTimeHorizon"], "5_TO_10_YEARS")
+        self.assertNotIn("riskTolerance", result)
+        self.assertNotIn("liquidityNeeds", result)
+
     def test_backend_normalizes_and_accepts_complete_risk_assessment(self):
         payload = {
             "formId": "RISK_ASSESSMENT",
