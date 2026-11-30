@@ -59,6 +59,14 @@ export interface JourneySection {
   description: string;
 }
 
+export interface ExecutionTask {
+  id: string;
+  title: string;
+  status: JourneyStageStatus;
+  description: string;
+  sectionId?: string;
+}
+
 export interface JourneyStatus {
   stages: JourneyStage[];
   currentStage: string | null;
@@ -66,4 +74,5 @@ export interface JourneyStatus {
   totalCount: number;
   overallStatus: 'COMPLETED' | 'IN_PROGRESS';
   sections?: JourneySection[];
+  executionPlan?: ExecutionTask[];
 }
