@@ -30,7 +30,7 @@ class DomainValidationTests(unittest.TestCase):
             submission=False,
         )
         self.assertEqual(result, {
-            "investmentObjectives": "growth, income",
+            "investmentObjectives": ["GROWTH", "INCOME"],
             "investmentTimeHorizon": "5_TO_10_YEARS",
         })
 
