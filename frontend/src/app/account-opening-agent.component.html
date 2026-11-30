@@ -95,21 +95,14 @@
 
     <aside class="application-side-panel" [class.mobile-panel-hidden]="mobilePanel() !== 'application'">
       <section class="side-card application-summary">
-        <div class="side-card-heading">
-          <div>
-            <div class="card-eyebrow">APPLICATION OVERVIEW</div>
-            <h2>Application summary</h2>
+        <div class="summary-compact-heading">
+          <div class="summary-identity">
+            <strong>{{clientName}}</strong>
+            <span>Client ID · {{clientId}}</span>
           </div>
           <span class="summary-state" [class.summary-active]="uiState()" [class.summary-complete]="uiState()?.widgetId === 'DRAFT_CONFIRMATION'" [class.summary-attention]="uiState()?.widgetId === 'INFORMATION_ALERT' || !!pendingInterruptId()">
             {{applicationStatusLabel}}
           </span>
-        </div>
-        <div class="summary-client">
-          <span class="client-avatar">{{uiState() ? clientName.charAt(0) : '—'}}</span>
-          <div>
-            <strong>{{clientName}}</strong>
-            <span>Client ID · {{clientId}}</span>
-          </div>
         </div>
         <div class="summary-facts">
           <div><span>Product</span><strong>{{productLabel}}</strong></div>
