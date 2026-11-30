@@ -338,6 +338,19 @@ class JourneyStatusTests(unittest.TestCase):
         })
         self.assertEqual(result["ui"]["widgetId"], "JOINT_OWNER_FORM")
 
+    def test_joint_owner_navigation_uses_captured_fields_not_stale_flag(self):
+        result = open_dashboard_section({
+            "requested_section": "ACCOUNT_DETAILS",
+            "product_type": "BROKERAGE",
+            "account_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "joint_owner_name": "Jordan Morgan",
+            "joint_owner_tax_residency": "Singapore",
+            "joint_owner_capture_completed": False,
+            "account_setup_complete": False,
+        })
+        self.assertNotEqual(result["ui"]["widgetId"], "JOINT_OWNER_FORM")
+
 
     def test_journey_status_includes_persistent_application_summary(self):
         result = build_journey_status({
