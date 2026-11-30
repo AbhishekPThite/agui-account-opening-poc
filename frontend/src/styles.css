@@ -309,9 +309,7 @@ body{overflow:hidden}
 .manual-form-card .manual-description{margin:7px 0 10px}
 .manual-form-content{padding-top:10px}
 .manual-form-content .widget-card{gap:10px}
-.manual-form-content .widget-card h2,
-.manual-form-content .widget-card>.eyebrow,
-.manual-form-content .widget-card>p{display:none}
+
 .manual-form-content .widget-card label{margin:0 0 2px;font-size:11px;color:#536579}
 .manual-form-content .widget-card input,
 .manual-form-content .widget-card select{min-height:40px;padding:9px 10px;font-size:12px}
