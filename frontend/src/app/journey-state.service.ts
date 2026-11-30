@@ -97,15 +97,18 @@ export class JourneyStateService {
     let assistantIndex = 0;
 
     messages.forEach((message, index) => {
-      if (message.role !== 'agent' || index <= lastAdvisorIndex) {
+      if (message.role !== 'agent') {
         visible.push(message);
         return;
       }
 
-      // assistantText retains the raw stream even when structured output is
-      // intentionally hidden from the rendered chat message.
+      // Keep the raw assistant stream aligned with agent messages across turns.
       const rawContent = rawAssistantMessages[assistantIndex] ?? message.content;
       assistantIndex += 1;
+      if (index <= lastAdvisorIndex) {
+        visible.push(message);
+        return;
+      }
       const payload = this.readStructuredExtraction(rawContent)
         ?? this.readStructuredExtraction(message.content);
       if (payload) {
