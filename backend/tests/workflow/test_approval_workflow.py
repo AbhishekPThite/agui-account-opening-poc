@@ -3,7 +3,7 @@
 import asyncio
 import json
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.memory import MemorySaver
@@ -108,13 +108,14 @@ class ApprovalWorkflowTests(unittest.TestCase):
             old_key = first_review.values["draft_idempotency_key"]
             old_revision = first_review.values["review_revision"]
 
-            edited = await graph.ainvoke(
-                Command(resume={
-                    "action": "EDIT",
-                    "message": "Change the account nickname to Long Term Savings.",
-                }),
-                config=config,
-            )
+            with patch("workflow.nodes.model", None):
+                edited = await graph.ainvoke(
+                    Command(resume={
+                        "action": "EDIT",
+                        "message": "Change the account nickname to Long Term Savings.",
+                    }),
+                    config=config,
+                )
             revised_review = await graph.aget_state(config)
 
             self.assertEqual(edited["ui"]["widgetId"], "APPLICATION_SUMMARY")
