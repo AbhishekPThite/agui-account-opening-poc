@@ -17,6 +17,7 @@ export class AccountOpeningAgentComponent implements AfterViewChecked {
   prompt = signal('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin, add the existing client profile, and prepare the application for review.');
   conversationText = signal('');
   readonly showRecommendedAction = signal(true);
+  readonly mobilePanel = signal<'chat' | 'application'>('chat');
   @ViewChild('chatHistory') private chatHistory?: ElementRef<HTMLDivElement>;
   private shouldAutoScrollChat = true;
 
