@@ -500,8 +500,8 @@ def regex_edit_extraction(text: str) -> dict[str, str]:
     """Small deterministic fallback for common conversational edits."""
     patterns = {
         "client_id": r"\bclient\s+(?:id\s+)?([A-Z0-9-]+)",
-        "account_type": r"account type\s+(?:to|is)\s+(BROKERAGE|CASH|MARGIN)",
-        "ownership": r"ownership\s+(?:to|is)\s+(JOINT|INDIVIDUAL)",
+        "account_type": r"account type\s+(?:to|is)\s+(BROKERAGE|CREDIT_FACILITY)",
+        "ownership": r"ownership\s+(?:to|is)\s+(JOINT_TOD|JOINT|INDIVIDUAL_TOD|INDIVIDUAL)",
         "joint_owner_name": r"(?:joint owner|co-owner)(?: name)?\s+(?:to|is)\s+([A-Za-z][A-Za-z .'-]+?)(?:\.|,|;|$)",
         "joint_owner_tax_residency": r"(?:joint owner(?:'s)? )?tax residency\s+(?:to|is)\s+([A-Za-z][A-Za-z .'-]+?)(?:\.|,|;|$)",
         "account_nickname": r"(?:account nickname|nickname)\s+(?:to|is)\s+([A-Za-z0-9][A-Za-z0-9 ._'-]*?)(?:\.|,|;|$)",
