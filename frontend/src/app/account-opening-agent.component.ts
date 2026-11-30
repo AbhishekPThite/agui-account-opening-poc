@@ -66,6 +66,20 @@ export class AccountOpeningAgentComponent {
     return status.replace(/_/g, ' ').toLowerCase().replace(/^./, value => value.toUpperCase());
   }
 
+  canOpenTask(task: ExecutionTask): boolean {
+    if (task.status === 'ACTION_REQUIRED') return true;
+    if (task.id !== 'PREPARE_APPLICATION_SUMMARY') return false;
+    return this.executionPlan
+      .filter(item => item.id !== 'PREPARE_APPLICATION_SUMMARY')
+      .every(item => item.status === 'COMPLETED');
+  }
+
+  taskActionLabel(task: ExecutionTask): string {
+    return task.id === 'PREPARE_APPLICATION_SUMMARY'
+      ? 'Prepare application summary'
+      : 'Open relevant form';
+  }
+
   openTask(task: ExecutionTask): void {
     if (task.sectionId) this.openSection(task.sectionId);
   }
