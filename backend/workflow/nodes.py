@@ -153,12 +153,50 @@ def open_dashboard_section(state: AccountOpeningState) -> dict[str, Any]:
         incomplete = [item["label"] for item in status["sections"]
                       if item["id"] != "SUMMARY" and item["status"] != "COMPLETED"]
         if incomplete:
-            dashboard = prepare_application_dashboard(state)
-            dashboard["messages"] = [AIMessage(content=(
-                "The application is not ready for final review. Complete these sections first: "
-                + ", ".join(incomplete)
-            ))]
-            return dashboard
+            # Allow the advisor to inspect a consolidated, read-only summary
+            # even when requirements remain outstanding. Draft approval remains
+            # unavailable until every mandatory section is complete.
+            profile = state.get("client_profile", {})
+            preview_ui = {
+                "mode": "SUMMARY",
+                "widgetId": "APPLICATION_SUMMARY",
+                "title": "Application summary preview",
+                "description": (
+                    "This summary consolidates the information captured so far. "
+                    "Outstanding requirements are highlighted below; draft approval "
+                    "will become available once they are completed."
+                ),
+                "fields": [],
+                "data": {
+                    "clientId": state.get("client_id", ""),
+                    "clientName": profile.get("displayName", ""),
+                    "accountType": state.get("account_type", ""),
+                    "productType": state.get("product_type", state.get("account_type", "")),
+                    "accountNickname": state.get("account_nickname", ""),
+                    "marginOption": state.get("margin_option", "NONE"),
+                    "ownership": state.get("ownership", ""),
+                    "jointOwnerName": state.get("joint_owner_name", "") or "—",
+                    "jointOwnerTaxResidency": state.get("joint_owner_tax_residency", "") or "—",
+                    "beneficiaryName": state.get("beneficiary_data", {}).get("beneficiaryFullName", "Not provided"),
+                    "beneficiaryRelationship": state.get("beneficiary_data", {}).get("beneficiaryRelationship", "Not provided"),
+                    "riskAssessment": state.get("risk_assessment", {}),
+                    "productFeatures": state.get("product_features", {}),
+                    "kycStatus": profile.get("kycStatus", "UNKNOWN"),
+                    "reviewSections": build_application_review_sections(state),
+                    "outstandingRequirements": incomplete,
+                },
+                "approvalRequired": False,
+                "journeyStatus": status,
+            }
+            return {
+                "ui": preview_ui,
+                "journey_status": status,
+                "messages": [AIMessage(content=(
+                    "Here is the consolidated application summary preview. "
+                    "Outstanding requirements: " + ", ".join(incomplete)
+                    + ". Complete them before requesting draft approval."
+                ))],
+            }
         return prepare_ui(state)
     raise ValueError(f"Unsupported application section: {section!r}")
 
