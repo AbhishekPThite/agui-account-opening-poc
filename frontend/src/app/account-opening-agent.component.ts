@@ -92,6 +92,15 @@ export class AccountOpeningAgentComponent implements AfterViewChecked {
     return String(this.uiState()?.journeyStatus?.applicationSummary?.accountNickname || 'Not set');
   }
 
+  get applicationStatusLabel(): string {
+    const ui = this.uiState();
+    if (!ui) return 'Not started';
+    if (ui.widgetId === 'DRAFT_CONFIRMATION') return 'Draft created';
+    if (ui.widgetId === 'INFORMATION_ALERT') return 'Attention needed';
+    if (this.pendingInterruptId()) return 'Awaiting review';
+    return ui.journeyStatus?.overallStatus === 'COMPLETED' ? 'Ready for review' : 'In progress';
+  }
+
   get marginOption(): string {
     return String(this.uiState()?.journeyStatus?.applicationSummary?.marginOption || 'NONE');
   }
