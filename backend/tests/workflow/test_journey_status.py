@@ -267,5 +267,27 @@ class JourneyStatusTests(unittest.TestCase):
         self.assertEqual(result["ui"]["widgetId"], "JOINT_OWNER_FORM")
 
 
+    def test_joint_owner_data_is_not_complete_until_explicit_form_submission(self):
+        state = {
+            "ownership": "JOINT",
+            "product_type": "BROKERAGE",
+            "joint_owner_name": "Jordan Morgan",
+            "joint_owner_tax_residency": "Singapore",
+        }
+        pending = {
+            task["id"]: task
+            for task in build_journey_status(state)["executionPlan"]
+        }
+        self.assertEqual(pending["CAPTURE_JOINT_OWNER"]["status"], "ACTION_REQUIRED")
+        self.assertIn("submit", pending["CAPTURE_JOINT_OWNER"]["description"].lower())
+
+        state["joint_owner_capture_completed"] = True
+        completed = {
+            task["id"]: task
+            for task in build_journey_status(state)["executionPlan"]
+        }
+        self.assertEqual(completed["CAPTURE_JOINT_OWNER"]["status"], "COMPLETED")
+
+
 if __name__ == "__main__":
     unittest.main()
