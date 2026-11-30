@@ -39,7 +39,7 @@
           <p *ngFor="let message of assistantText()">{{message}}</p>
         </ng-container>
         <ng-template #workingMessage>
-          <p>I will prepare the application, retrieve the available client information, configure the account, identify missing details and prepare the sections requiring your confirmation.</p>
+          <p>I will prepare the application. I'll retrieve the available client information, configure the account, identify missing details and prepare the sections requiring your confirmation.</p>
         </ng-template>
         <span class="agent-thinking" *ngIf="busy()"><i></i> Coordinating workflow</span>
       </div>
@@ -51,9 +51,7 @@
           <div class="card-eyebrow">WORKFLOW VISIBILITY</div>
           <h2>Agent execution plan</h2>
         </div>
-        <span class="task-count" *ngIf="executionPlan.length">
-          {{executionPlan.filter ? '' : ''}}{{executionPlan.length}} steps
-        </span>
+        <span class="task-count" *ngIf="executionPlan.length">{{executionPlan.length}} steps</span>
       </div>
 
       <ol class="execution-list" *ngIf="executionPlan.length; else noPlan">
@@ -82,14 +80,12 @@
       </ng-template>
     </section>
 
-    <section class="copilot-card advisor-action" *ngIf="executionPlan.some(task => task.status === 'ACTION_REQUIRED')">
+    <section class="copilot-card advisor-action" *ngIf="hasAdvisorActions">
       <div class="card-eyebrow">ADVISOR ACTION</div>
       <h2>Your input is needed</h2>
       <p>The agent has completed the available preparation. Please provide the outstanding information to continue.</p>
       <div class="action-chips">
-        <span *ngFor="let task of executionPlan">
-          <ng-container *ngIf="task.status === 'ACTION_REQUIRED'">{{task.title}}</ng-container>
-        </span>
+        <span *ngFor="let task of advisorActionTasks">{{task.title}}</span>
       </div>
     </section>
 
