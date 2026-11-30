@@ -93,9 +93,21 @@ def parse_form_submission(text: str) -> dict[str, Any]:
     return payload
 
 def prepare_application_dashboard(state: AccountOpeningState) -> dict[str, Any]:
-    """Render the dashboard as the primary workspace for the application."""
-    profile = state.get("client_profile", {})
+    """Render the dashboard, or move directly to review when all sections are complete."""
     status = build_journey_status(state)
+    required_sections = [
+        section for section in status.get("sections", [])
+        if section.get("id") != "SUMMARY"
+    ]
+    if required_sections and all(
+        section.get("status") == "COMPLETED" for section in required_sections
+    ):
+        # Once every preparation section is complete, make the consolidated
+        # review the default destination. prepare_ui creates the explicit
+        # approval interrupt; no draft is created until the advisor approves.
+        return prepare_ui(state)
+
+    profile = state.get("client_profile", {})
     ui = {
         "mode": "SUMMARY",
         "widgetId": "APPLICATION_DASHBOARD",
