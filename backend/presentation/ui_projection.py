@@ -12,6 +12,97 @@ from domain.requirements import build_product_feature_requirements
 from workflow.state import AccountOpeningState
 
 
+def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
+    """Project the current workflow facts into advisor-visible execution tasks."""
+    profile = state.get("client_profile", {})
+    profile_assessment = state.get("profile_assessment", {})
+    ownership = str(state.get("ownership", "INDIVIDUAL")).upper()
+    product_type = str(state.get("product_type") or state.get("account_type") or "")
+    joint_required = ownership in {"JOINT", "JOINT_TOD"}
+    joint_complete = bool(
+        state.get("joint_owner_name") and state.get("joint_owner_tax_residency")
+    )
+    account_configured = bool(product_type and ownership)
+    ui_widget = state.get("ui", {}).get("widgetId", "")
+    summary_prepared = ui_widget in {"APPLICATION_SUMMARY", "DRAFT_CONFIRMATION"}
+
+    return [
+        {
+            "id": "RETRIEVE_CLIENT_PROFILE",
+            "title": "Retrieve client profile",
+            "status": "COMPLETED" if profile else "IN_PROGRESS" if state.get("client_id") else "PENDING",
+            "description": (
+                "Client API returned existing profile."
+                if profile else "Retrieve the existing client profile."
+            ),
+            "sectionId": "PROFILE",
+        },
+        {
+            "id": "CONFIGURE_ACCOUNT",
+            "title": "Configure account",
+            "status": "COMPLETED" if account_configured else "IN_PROGRESS" if state.get("account_setup_complete") else "PENDING",
+            "description": (
+                f"{ownership.title()} {product_type.replace('_', ' ').title()}, "
+                f"{'margin enabled' if state.get('margin_option') == 'MARGIN' else 'margin not enabled'}."
+                if account_configured else "Confirm product, registration and account preferences."
+            ),
+            "sectionId": "ACCOUNT_DETAILS",
+        },
+        {
+            "id": "ASSESS_CLIENT_PROFILE",
+            "title": "Assess client profile",
+            "status": "COMPLETED" if profile and profile_assessment else "IN_PROGRESS" if profile else "PENDING",
+            "description": (
+                "Existing information retrieved and assessed."
+                if profile and profile_assessment else "Assess the retrieved client information."
+            ),
+            "sectionId": "PROFILE",
+        },
+        {
+            "id": "CAPTURE_JOINT_OWNER",
+            "title": "Capture joint-owner information",
+            "status": (
+                "COMPLETED" if joint_complete or not joint_required
+                else "ACTION_REQUIRED" if account_configured
+                else "PENDING"
+            ),
+            "description": (
+                "Joint-owner information captured."
+                if joint_complete else
+                "Joint-owner details are not required for this registration."
+                if not joint_required else
+                "Tax residency confirmation required."
+            ),
+            "sectionId": "ACCOUNT_DETAILS",
+        },
+        {
+            "id": "COMPLETE_RISK_ASSESSMENT",
+            "title": "Complete risk assessment",
+            "status": (
+                "COMPLETED" if state.get("risk_assessment_completed")
+                else "ACTION_REQUIRED" if account_configured and profile
+                else "PENDING"
+            ),
+            "description": (
+                "Client-stated investment preferences captured."
+                if state.get("risk_assessment_completed")
+                else "Client-stated investment preferences required."
+            ),
+            "sectionId": "RISK_PROFILE",
+        },
+        {
+            "id": "PREPARE_APPLICATION_SUMMARY",
+            "title": "Prepare application summary",
+            "status": "COMPLETED" if summary_prepared else "PENDING",
+            "description": (
+                "Application summary is ready for advisor review."
+                if summary_prepared else "Prepare the application summary after required information is complete."
+            ),
+            "sectionId": "SUMMARY",
+        },
+    ]
+
+
 def build_journey_status(state: AccountOpeningState) -> dict[str, Any]:
     """Project domain assessment into the dashboard's journey-status UI contract."""
     assessment = assess_application(state)
@@ -56,6 +147,7 @@ def build_journey_status(state: AccountOpeningState) -> dict[str, Any]:
             }
             for section_id, label, description in stage_definitions
         ],
+        "executionPlan": build_execution_plan(state),
     }
 
 
