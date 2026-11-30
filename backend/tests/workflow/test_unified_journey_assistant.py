@@ -52,6 +52,39 @@ class UnifiedJourneyAssistantTests(unittest.TestCase):
         self.assertEqual(result["joint_owner_tax_residency"], "Singapore")
         self.assertFalse(result["conversation_only"])
 
+    def test_joint_owner_chat_fallback_updates_name_and_refreshes_dashboard(self):
+        state = {
+            "messages": [HumanMessage(content="Abhishek from India is joint owner")],
+            "ui": {
+                "widgetId": "JOINT_OWNER_FORM",
+                "title": "Joint owner details",
+                "fields": [
+                    {"name": "jointOwnerName", "label": "Joint owner full name", "type": "text", "required": True},
+                    {"name": "jointOwnerTaxResidency", "label": "Joint owner tax residency", "type": "text", "required": True},
+                ],
+            },
+            "product_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "client_profile": {"displayName": "Alex Morgan"},
+            "joint_owner_name": "",
+            "joint_owner_tax_residency": "",
+        }
+        with patch("workflow.nodes.model", object()), patch(
+            "workflow.nodes.extract_active_form_fields", new=AsyncMock(return_value={
+                "jointOwnerName": "", "jointOwnerTaxResidency": ""
+            })
+        ), patch(
+            "workflow.nodes.answer_journey_question",
+            new=AsyncMock(return_value="Please provide the joint-owner details."),
+        ) as answer:
+            result = asyncio.run(understand_request(state))
+
+        self.assertEqual(result["joint_owner_name"], "Abhishek")
+        self.assertEqual(result["joint_owner_tax_residency"], "")
+        self.assertFalse(result["conversation_only"])
+        answer.assert_not_awaited()
+        self.assertEqual(route_after_request({**state, **result}), "dashboard")
+
     def test_initial_request_prefills_risk_and_brokerage_features(self):
         state = {
             "messages": [HumanMessage(content=(
