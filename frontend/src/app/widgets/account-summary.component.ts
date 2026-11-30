@@ -97,8 +97,8 @@ export class AccountSummaryComponent implements OnChanges {
         const key = section.id + ':' + field.label;
         const value = String(field.value ?? '—');
         nextValues.set(key, value);
-        if (this.hasPreviousSnapshot && this.previousValues.has(key)) {
-          const before = this.previousValues.get(key)!;
+        if (this.hasPreviousSnapshot) {
+          const before = this.previousValues.get(key) ?? 'Not previously present';
           if (before !== value) changes.push({ key, label: field.label, before, after: value });
         }
       }
