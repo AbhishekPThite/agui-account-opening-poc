@@ -44,6 +44,10 @@ def route_after_status(state: AccountOpeningState) -> str:
     """Route on explicit workflow intent, never on a presentation widget ID."""
     return "await_approval" if state.get("approval_requested") else "finish"
 
+def route_after_profile_assessment(state: AccountOpeningState) -> str:
+    """Return edited reviews to a fresh summary after authoritative revalidation."""
+    return "review_summary" if state.get("review_action") == "EDIT" else "dashboard"
+
 def route_after_approval(state: AccountOpeningState) -> str:
     if state.get("approval_status") == "APPROVED":
         return "create_draft"
@@ -89,7 +93,14 @@ def build_graph(
     )
     workflow.add_edge("prepare_joint_owner_capture", "publish_journey_status")
     workflow.add_edge("retrieve_client", "assess_client_profile")
-    workflow.add_edge("assess_client_profile", "prepare_application_dashboard")
+    workflow.add_conditional_edges(
+        "assess_client_profile",
+        route_after_profile_assessment,
+        {
+            "dashboard": "prepare_application_dashboard",
+            "review_summary": "open_dashboard_section",
+        },
+    )
     workflow.add_edge("prepare_application_dashboard", END)
     workflow.add_edge("open_dashboard_section", "publish_journey_status")
     workflow.add_edge("prepare_profile_capture", "publish_journey_status")
