@@ -71,10 +71,11 @@ export class JourneyStateService {
       if (!segments.length) continue;
 
       let parent: any = next;
-      for (const segment of segments.slice(0, -1)) {
+      for (let index = 0; index < segments.length - 1; index += 1) {
+        const segment = segments[index];
         const key: string | number = Array.isArray(parent) ? Number(segment) : segment;
         if (parent[key] === undefined || parent[key] === null) {
-          parent[key] = /^\\d+$/.test(segments[segments.indexOf(segment) + 1] ?? '') ? [] : {};
+          parent[key] = /^\d+$/.test(segments[index + 1]) ? [] : {};
         }
         parent = parent[key];
       }
