@@ -78,6 +78,70 @@ export class JourneyStateService {
     });
   }
 
+  finalizeAssistantMessage(): void {
+    this.chatMessages.update(items => {
+      const copy = [...items];
+      const last = copy[copy.length - 1];
+      if (!last || last.role !== 'agent') return items;
+      const formatted = this.formatStructuredAssistantResponse(last.content);
+      copy[copy.length - 1] = { ...last, content: formatted };
+      this.assistantText.update(messages => {
+        const next = [...messages];
+        if (next.length) next[next.length - 1] = formatted;
+        return next;
+      });
+      return copy;
+    });
+  }
+
+  private formatStructuredAssistantResponse(content: string): string {
+    const start = content.indexOf('{');
+    const end = content.lastIndexOf('}');
+    if (start < 0 || end <= start) return content.trim();
+
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(content.slice(start, end + 1)) as Record<string, unknown>;
+    } catch {
+      return content.trim();
+    }
+
+    const labels: Record<string, string> = {
+      client_id: 'Client ID',
+      account_type: 'Product',
+      ownership: 'Registration',
+      joint_owner_name: 'Joint owner',
+      joint_owner_tax_residency: 'Joint-owner tax residency',
+      account_nickname: 'Account nickname',
+      margin_option: 'Margin'
+    };
+    const recognized = Object.keys(labels).filter(key => key in payload);
+    if (recognized.length < 2) return content.trim();
+
+    const displayValue = (key: string, raw: unknown): string => {
+      const value = String(raw ?? '').trim();
+      if (!value) return '';
+      const normalized = value.toUpperCase();
+      if (key === 'account_type') return normalized === 'BROKERAGE' ? 'Brokerage' : normalized.replace(/_/g, ' ');
+      if (key === 'ownership') return normalized.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+      if (key === 'margin_option') return normalized === 'MARGIN' ? 'Enabled' : 'Not enabled';
+      return value;
+    };
+
+    const captured = recognized
+      .map(key => ({ label: labels[key], value: displayValue(key, payload[key]) }))
+      .filter(item => !!item.value);
+    const missing = recognized
+      .filter(key => !String(payload[key] ?? '').trim())
+      .map(key => labels[key]);
+
+    const lines = captured.map(item => `• ${item.label}: ${item.value}`);
+    const response = ['I’ve captured the following account details:', ...lines];
+    if (missing.length) response.push('', `Still required: ${missing.join(', ')}.`);
+    response.push('', 'I’ll keep the recommended next action aligned with the latest workflow status.');
+    return response.join('\n');
+  }
+
   setInterrupt(interruptId: string | null): void {
     this.pendingInterruptId.set(interruptId);
   }
