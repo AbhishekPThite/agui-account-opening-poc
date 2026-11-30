@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConversationService } from './conversation.service';
 import { JourneyStateService } from './journey-state.service';
@@ -13,15 +13,37 @@ import { WidgetRendererComponent } from './widgets/widget-renderer.component';
   imports: [CommonModule, FormsModule, WidgetRendererComponent],
   templateUrl: './account-opening-agent.component.html'
 })
-export class AccountOpeningAgentComponent {
+export class AccountOpeningAgentComponent implements AfterViewChecked {
   prompt = signal('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin, add the existing client profile, and prepare the application for review.');
   conversationText = signal('');
+  readonly showRecommendedAction = signal(true);
+  @ViewChild('chatHistory') private chatHistory?: ElementRef<HTMLDivElement>;
+  private shouldAutoScrollChat = true;
 
   readonly chatMessages = this.journey.chatMessages;
   readonly uiState = this.journey.uiState;
   readonly busy = this.journey.busy;
   readonly error = this.journey.error;
   readonly pendingInterruptId = this.journey.pendingInterruptId;
+
+  ngAfterViewChecked(): void {
+    const element = this.chatHistory?.nativeElement;
+    if (!element || !this.shouldAutoScrollChat) return;
+    if (element.scrollTop + element.clientHeight < element.scrollHeight) {
+      element.scrollTop = element.scrollHeight;
+    }
+  }
+
+  onChatScroll(): void {
+    const element = this.chatHistory?.nativeElement;
+    if (!element) return;
+    this.shouldAutoScrollChat =
+      element.scrollHeight - element.scrollTop - element.clientHeight < 48;
+  }
+
+  dismissRecommendedAction(): void {
+    this.showRecommendedAction.set(false);
+  }
 
   constructor(
     private readonly conversation: ConversationService,
@@ -115,6 +137,8 @@ export class AccountOpeningAgentComponent {
   start(): void {
     if (this.busy() || !this.prompt().trim()) return;
     this.conversationText.set('');
+    this.showRecommendedAction.set(true);
+    this.shouldAutoScrollChat = true;
     this.conversation.start(this.prompt());
   }
 
@@ -190,6 +214,8 @@ export class AccountOpeningAgentComponent {
     const message = this.conversationText().trim();
     if (!message || this.busy() || !this.uiState()) return;
     this.conversationText.set('');
+    this.showRecommendedAction.set(true);
+    this.shouldAutoScrollChat = true;
     this.conversation.sendMessage(message);
   }
 }
