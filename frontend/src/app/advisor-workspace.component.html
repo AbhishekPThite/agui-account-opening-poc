@@ -1,0 +1,83 @@
+<div class="advisor-workspace">
+  <header class="workspace-topbar">
+    <div class="workspace-brand">
+      <div class="brand-mark"><span>W</span></div>
+      <div>
+        <strong>Wealth Workspace</strong>
+        <span>Advisor experience</span>
+      </div>
+    </div>
+    <div class="workspace-topbar-right">
+      <span class="environment-label">POC ENVIRONMENT</span>
+      <span class="advisor-avatar" aria-label="Advisor">A</span>
+    </div>
+  </header>
+
+  <div class="workspace-body">
+    <aside class="workspace-nav" aria-label="Workspace navigation">
+      <div class="nav-caption">WORKSPACE</div>
+      <div class="nav-item active"><span class="nav-symbol">▦</span> Account opening</div>
+      <div class="nav-item muted"><span class="nav-symbol">◷</span> Recent activity</div>
+      <div class="nav-item muted"><span class="nav-symbol">◇</span> Client relationships</div>
+      <div class="nav-footnote">Additional advisor capabilities will be introduced incrementally.</div>
+    </aside>
+
+    <main class="workspace-main">
+      <app-account-opening-agent />
+    </main>
+
+    <aside class="workspace-rail" aria-label="Operational overview">
+      <section class="rail-card">
+        <div class="rail-kicker">OPERATIONAL OVERVIEW</div>
+        <h2>Application context</h2>
+        <ng-container *ngIf="uiState(); else noApplication">
+          <div class="rail-data">
+            <span>Client</span>
+            <strong>{{applicationData['clientName'] || 'Client profile'}}</strong>
+          </div>
+          <div class="rail-data">
+            <span>Client ID</span>
+            <strong>{{applicationData['clientId'] || 'Not available'}}</strong>
+          </div>
+          <div class="rail-data">
+            <span>Product</span>
+            <strong>{{applicationData['productType'] || 'Not selected'}}</strong>
+          </div>
+          <div class="rail-data">
+            <span>Registration</span>
+            <strong>{{applicationData['registrationType'] || 'Not selected'}}</strong>
+          </div>
+          <div class="rail-divider"></div>
+          <div class="rail-progress-heading">
+            <strong>Journey completion</strong>
+            <strong>{{sectionCount ? (completedCount / sectionCount * 100 | number:'1.0-0') : 0}}%</strong>
+          </div>
+          <div class="rail-progress"><span [style.width.%]="sectionCount ? completedCount / sectionCount * 100 : 0"></span></div>
+          <p class="rail-muted">{{completedCount}} of {{sectionCount}} sections completed</p>
+        </ng-container>
+        <ng-template #noApplication>
+          <p class="rail-muted">Start an account-opening request to see client context and application progress here.</p>
+        </ng-template>
+      </section>
+
+      <section class="rail-card">
+        <div class="rail-kicker">AGENT ACTIVITY</div>
+        <h2>Execution timeline</h2>
+        <div class="activity-empty" *ngIf="!busy()">
+          <span class="activity-icon">◎</span>
+          <strong>No active execution</strong>
+          <p>Agent task tracking will appear here as the task registry is introduced.</p>
+        </div>
+        <div class="activity-running" *ngIf="busy()">
+          <span class="activity-pulse"></span>
+          <div><strong>Request in progress</strong><p>Waiting for the current workflow update.</p></div>
+        </div>
+      </section>
+
+      <section class="rail-card control-note">
+        <div class="rail-kicker">CONTROL BOUNDARY</div>
+        <p>Conversational assistance can prepare information. Required submissions and material approvals remain explicit advisor actions.</p>
+      </section>
+    </aside>
+  </div>
+</div>
