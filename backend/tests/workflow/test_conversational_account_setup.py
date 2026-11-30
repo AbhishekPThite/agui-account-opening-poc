@@ -53,6 +53,40 @@ class ConversationalAccountSetupTests(unittest.TestCase):
         self.assertEqual(result["account_nickname"], "Family Portfolio")
         self.assertEqual(result["margin_option"], "MARGIN")
 
+    def test_account_extractor_keeps_second_named_applicant_for_joint_account(self):
+        with patch("integrations.llm.model_client.extract_structured_data", new_callable=AsyncMock) as extractor:
+            extractor.return_value = {
+                "client_id": "",
+                "account_type": "BROKERAGE",
+                "ownership": "JOINT",
+                "joint_owner_name": "Jordan Morgan",
+                "joint_owner_tax_residency": "Singapore",
+                "account_nickname": "",
+                "margin_option": "MARGIN",
+            }
+            result = asyncio.run(extract_account_request(
+                "Open a joint brokerage account for Alex Morgan and Jordan Morgan from singapore. "
+                "Enable margin, add the existing client profile, and prepare the application for review."
+            ))
+        self.assertEqual(result["joint_owner_name"], "Jordan Morgan")
+        self.assertEqual(result["joint_owner_tax_residency"], "Singapore")
+
+    def test_account_extractor_still_rejects_primary_name_only_for_joint_account(self):
+        with patch("integrations.llm.model_client.extract_structured_data", new_callable=AsyncMock) as extractor:
+            extractor.return_value = {
+                "client_id": "",
+                "account_type": "BROKERAGE",
+                "ownership": "JOINT",
+                "joint_owner_name": "Alex Morgan",
+                "joint_owner_tax_residency": "",
+                "account_nickname": "",
+                "margin_option": "",
+            }
+            result = asyncio.run(extract_account_request(
+                "Open a joint brokerage account for Alex Morgan."
+            ))
+        self.assertEqual(result["joint_owner_name"], "")
+
     def test_account_extractor_rejects_unsupported_margin_enum(self):
         with patch("integrations.llm.model_client.extract_structured_data", new_callable=AsyncMock) as extractor:
             extractor.return_value = {
