@@ -1,20 +1,4 @@
 <main class="advisor-copilot">
-  <header class="copilot-topbar">
-    <div class="copilot-brand">
-      <span class="copilot-brand-mark">W</span>
-      <div>
-        <strong>Wealth Account Opening</strong>
-        <span>Advisor Copilot</span>
-      </div>
-    </div>
-    <div class="copilot-topbar-meta">
-      <span class="environment-pill">POC ENVIRONMENT</span>
-      <span class="copilot-status" [class.working]="busy()">
-        <i></i>{{busy() ? 'Working' : uiState() ? 'Active' : 'Ready'}}
-      </span>
-    </div>
-  </header>
-
   <div class="advisor-workspace-grid">
     <section class="copilot-chat-panel">
       <div class="chat-panel-heading">
@@ -187,5 +171,4 @@
     </aside>
   </div>
 
-  <footer class="workspace-disclaimer">POC environment · Mock client and draft services · No real accounts are opened</footer>
 </main>
