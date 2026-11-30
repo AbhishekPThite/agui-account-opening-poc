@@ -30,6 +30,19 @@ test('starts a new thread and sends the initial prompt', () => {
   assert.ok(inputs[0].runId);
 });
 
+test('records advisor prompts using readable labels rather than transport payloads', () => {
+  const { conversation, journey } = setup();
+  conversation.start('Start an account application');
+  conversation.sendMessage(
+    'POC_FORM_SUBMISSION:{"formId":"DASHBOARD_NAVIGATION","section":"RISK_PROFILE"}',
+    'Opened Risk Profile for manual review'
+  );
+  assert.deepEqual(
+    journey.chatMessages().map(message => message.content),
+    ['Start an account application', 'Opened Risk Profile for manual review']
+  );
+});
+
 test('uses the same thread for follow-up messages', () => {
   const { conversation, inputs } = setup();
   conversation.start('Start');
