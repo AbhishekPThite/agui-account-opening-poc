@@ -53,6 +53,30 @@ def validate_risk_assessment(
         if str(extracted.get(key, "")).strip()
     }
 
+    # Conversational prefill is partial, but accepted values must still
+    # satisfy the same enumerated domain constraints as form submissions.
+    if "investmentObjectives" in submitted:
+        objectives = submitted["investmentObjectives"]
+        submitted["investmentObjectives"] = (
+            [str(value).strip().upper() for value in objectives if str(value).strip()]
+            if isinstance(objectives, list)
+            else [value.strip().upper() for value in objectives.split(",") if value.strip()]
+        )
+
+    for key in ("riskTolerance", "investmentTimeHorizon", "liquidityNeeds"):
+        if key in submitted:
+            submitted[key] = submitted[key].upper()
+
+    invalid = [
+        key for key, allowed in ALLOWED_RISK_VALUES.items()
+        if key in submitted and submitted[key] not in allowed
+    ]
+    if invalid:
+        if submission:
+            raise ValueError("Risk assessment contains invalid values: " + ", ".join(invalid))
+        for key in invalid:
+            submitted.pop(key)
+
     if not submission:
         return submitted
 
@@ -60,24 +84,8 @@ def validate_risk_assessment(
     if missing:
         raise ValueError("Risk assessment is incomplete. Required fields: " + ", ".join(missing))
 
-    submitted["investmentObjectives"] = [
-        value.strip().upper()
-        for value in submitted["investmentObjectives"].split(",")
-        if value.strip()
-    ]
-    submitted["riskTolerance"] = submitted["riskTolerance"].upper()
-    submitted["investmentTimeHorizon"] = submitted["investmentTimeHorizon"].upper()
-    submitted["liquidityNeeds"] = submitted["liquidityNeeds"].upper()
-
-    invalid = [
-        key for key, allowed in ALLOWED_RISK_VALUES.items()
-        if submitted[key] not in allowed
-    ]
-    if not submitted["investmentObjectives"] or invalid:
-        raise ValueError(
-            "Risk assessment contains invalid values: "
-            + ", ".join(invalid or ["investmentObjectives"])
-        )
+    if not submitted["investmentObjectives"]:
+        raise ValueError("Risk assessment contains invalid values: investmentObjectives")
     return submitted
 
 
