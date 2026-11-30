@@ -16,6 +16,7 @@ from integrations.llm.model_client import (
     model,
 )
 from domain.requirements import build_registration_requirements, build_product_feature_requirements
+from domain.assessment import assess_application
 from .state import AccountOpeningState
 from presentation.ui_projection import build_journey_status, build_application_review_sections
 from application.request_extraction import extract_request_data
@@ -138,7 +139,10 @@ def open_dashboard_section(state: AccountOpeningState) -> dict[str, Any]:
     if section == "ACCOUNT_DETAILS":
         ownership = str(state.get("ownership", "INDIVIDUAL")).upper()
         joint_required = ownership in {"JOINT", "JOINT_TOD"}
-        joint_capture_pending = joint_required and not state.get("joint_owner_capture_completed", False)
+        account_missing = assess_application(state)["missing_fields"]["ACCOUNT_DETAILS"]
+        joint_capture_pending = joint_required and any(
+            key in account_missing for key in ("jointOwnerName", "jointOwnerTaxResidency")
+        )
         if (state.get("account_setup_complete") or state.get("product_type") or state.get("account_type")) and joint_capture_pending:
             return prepare_joint_owner_capture(state)
         return prepare_account_setup(state)
