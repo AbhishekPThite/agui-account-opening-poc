@@ -19,7 +19,8 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
     ownership = str(state.get("ownership", "INDIVIDUAL")).upper()
     product_type = str(state.get("product_type") or state.get("account_type") or "")
     joint_required = ownership in {"JOINT", "JOINT_TOD"}
-    joint_complete = bool(
+    joint_complete = bool(state.get("joint_owner_capture_completed"))
+    joint_data_present = bool(
         state.get("joint_owner_name") and state.get("joint_owner_tax_residency")
     )
     account_configured = bool(product_type and ownership)
