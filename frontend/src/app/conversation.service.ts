@@ -48,6 +48,7 @@ export class ConversationService {
 
     this.journey.busy.set(true);
     this.journey.error.set('');
+    if (text) this.journey.addAdvisorMessage(text);
 
     const input: RunAgentInput = {
       threadId: this.threadId,
