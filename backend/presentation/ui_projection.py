@@ -23,6 +23,10 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
     joint_data_present = bool(
         state.get("joint_owner_name") and state.get("joint_owner_tax_residency")
     )
+    risk_data_present = any(
+        state.get("risk_assessment", {}).get(key)
+        for key in ("investmentObjectives", "investmentTimeHorizon", "liquidityNeeds", "riskTolerance")
+    )
     account_configured = bool(product_type and ownership)
     ui_widget = state.get("ui", {}).get("widgetId", "")
     summary_prepared = ui_widget in {"APPLICATION_SUMMARY", "DRAFT_CONFIRMATION"}
@@ -88,7 +92,8 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
             "description": (
                 "Client-stated investment preferences captured."
                 if state.get("risk_assessment_completed")
-                else "Client-stated investment preferences required."
+                else "Review and submit the captured client-stated preferences."
+                if risk_data_present else "Client-stated investment preferences required."
             ),
             "sectionId": "RISK_PROFILE",
         },
