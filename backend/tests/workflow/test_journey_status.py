@@ -100,6 +100,27 @@ class JourneyStatusTests(unittest.TestCase):
         self.assertEqual(task["title"], "Provide joint-owner tax residency")
         self.assertIn("application summary will consolidate", task["description"])
 
+    def test_complete_risk_fields_override_stale_completion_flag_in_execution_plan(self):
+        result = build_journey_status({
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "client_id": "C12345",
+            "client_profile": {"displayName": "Alex Morgan"},
+            "profile_assessment": {"actionRequired": []},
+            "product_type": "BROKERAGE",
+            "account_type": "BROKERAGE",
+            "ownership": "INDIVIDUAL",
+            "risk_assessment": {
+                "investmentObjectives": ["GROWTH"],
+                "investmentTimeHorizon": "5_TO_10_YEARS",
+                "liquidityNeeds": "MEDIUM",
+                "riskTolerance": "MODERATE",
+            },
+            "risk_assessment_completed": False,
+        })
+        tasks = {task["id"]: task for task in result["executionPlan"]}
+        self.assertEqual(tasks["COMPLETE_RISK_ASSESSMENT"]["status"], "COMPLETED")
+        self.assertEqual(tasks["COMPLETE_RISK_ASSESSMENT"]["title"], "Risk assessment captured")
+
     def test_chat_prefilled_risk_data_changes_next_action_to_review_and_submit(self):
         result = build_journey_status({
             "ui": {"widgetId": "APPLICATION_DASHBOARD"},
