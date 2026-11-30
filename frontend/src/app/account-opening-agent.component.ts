@@ -155,6 +155,11 @@ export class AccountOpeningAgentComponent implements AfterViewChecked {
   }
 
   submitWidget(payload: Record<string, unknown>): void {
+    if (payload['__approvalAction'] === 'REQUEST_CHANGES') {
+      this.mobilePanel.set('chat');
+      this.conversationText.set('Please make the following change to the application: ');
+      return;
+    }
     const command = this.widgetInteractions.toCommand(payload, this.uiState());
     if (command.type === 'resume') {
       const interruptId = this.pendingInterruptId();
