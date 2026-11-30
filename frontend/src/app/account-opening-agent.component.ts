@@ -34,6 +34,14 @@ export class AccountOpeningAgentComponent {
     return this.uiState()?.journeyStatus?.executionPlan ?? [];
   }
 
+  get advisorActionTasks(): ExecutionTask[] {
+    return this.executionPlan.filter(task => task.status === 'ACTION_REQUIRED');
+  }
+
+  get hasAdvisorActions(): boolean {
+    return this.advisorActionTasks.length > 0;
+  }
+
   start(): void {
     if (this.busy()) return;
     this.conversationText.set('');
