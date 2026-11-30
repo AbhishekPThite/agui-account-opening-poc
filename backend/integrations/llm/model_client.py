@@ -386,6 +386,9 @@ Product type: {product_type or "not yet selected"}
 Fields on this screen: {json.dumps(field_help)}
 
 Answer the user's question briefly and only about this active workflow step or the visible fields.
+Always respond in natural, advisor-friendly prose. Never return JSON, key-value payloads,
+code blocks, extraction objects, or internal workflow state. Summarize captured information
+in plain language when relevant, and clearly identify any missing required details.
 Explain field meanings at a general level. If the question asks for a value or decision that
 requires client facts, firm policy, an authoritative API, legal/tax advice, eligibility,
 suitability, credit approval, collateral acceptance, or permissions, say that the appropriate
