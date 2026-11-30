@@ -26,29 +26,34 @@ export class ConversationService {
     this.send(prompt);
   }
 
-  sendMessage(message: string): void {
+  sendMessage(message: string, displayMessage = message): void {
     const text = message.trim();
     if (!text || this.journey.busy()) return;
 
     const interruptId = this.journey.pendingInterruptId();
     if (interruptId) {
-      this.resume(interruptId, { action: 'EDIT', message: text });
+      this.resume(interruptId, { action: 'EDIT', message: text }, displayMessage);
       return;
     }
-    this.send(text);
+    this.send(text, undefined, displayMessage);
   }
 
-  resume(interruptId: string, payload: unknown): void {
+  resume(interruptId: string, payload: unknown, displayMessage?: string): void {
     if (this.journey.busy()) return;
-    this.send('', [{ interruptId, status: 'resolved', payload }]);
+    this.send('', [{ interruptId, status: 'resolved', payload }], displayMessage);
   }
 
-  private send(text: string, resume?: InterruptResolution): void {
+  private send(
+    text: string,
+    resume?: InterruptResolution,
+    displayMessage?: string
+  ): void {
     if (this.journey.busy()) return;
 
     this.journey.busy.set(true);
     this.journey.error.set('');
-    if (text) this.journey.addAdvisorMessage(text);
+    const historyEntry = displayMessage ?? text;
+    if (historyEntry) this.journey.addAdvisorMessage(historyEntry);
 
     const input: RunAgentInput = {
       threadId: this.threadId,
