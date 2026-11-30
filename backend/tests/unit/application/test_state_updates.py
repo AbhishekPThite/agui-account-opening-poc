@@ -116,6 +116,35 @@ class StateUpdateProjectionTests(unittest.TestCase):
         self.assertEqual(result["last_form_action"], "PROFILE_DATA_CAPTURE")
         self.assertTrue(result["profile_data_submitted"])
 
+
+    def test_new_advisor_request_clears_stale_approval_intent(self):
+        state = {
+            "approval_requested": True,
+            "approval_status": "PENDING",
+            "review_action": "APPROVE",
+            "draft_idempotency_key": "previous-review-key",
+        }
+        actions = classify_workflow_action(
+            {"formId": "DASHBOARD_NAVIGATION", "section": "RISK_PROFILE"},
+            form_submission=True,
+            active_widget="APPLICATION_SUMMARY",
+        )
+
+        result = build_state_updates(
+            state,
+            extracted={"formId": "DASHBOARD_NAVIGATION", "section": "RISK_PROFILE"},
+            text='POC_FORM_SUBMISSION:{"formId":"DASHBOARD_NAVIGATION","section":"RISK_PROFILE"}',
+            actions=actions,
+            form_submission=True,
+            assistant_answer="",
+            submitted_risk={},
+            submitted_features={},
+        )
+
+        self.assertFalse(result["approval_requested"])
+        self.assertEqual(result["approval_status"], "")
+        self.assertEqual(result["review_action"], "")
+
     def test_question_answer_is_returned_as_ai_message_and_stays_conversational(self):
         from langchain_core.messages import AIMessage
 
