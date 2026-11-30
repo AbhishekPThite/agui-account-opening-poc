@@ -111,7 +111,7 @@ def prepare_application_dashboard(state: AccountOpeningState) -> dict[str, Any]:
     }
     ui["journeyStatus"] = status
     return {"ui": ui, "journey_status": status,
-            "messages": [AIMessage(content="Your application workspace is ready. Select any section to review or complete it.")]}
+            "messages": [AIMessage(content="I will prepare the application. I will retrieve the available client information, configure the account, identify missing details and prepare the sections requiring your confirmation.")]}
 
 def prepare_joint_owner_capture(state: AccountOpeningState) -> dict[str, Any]:
     return {
