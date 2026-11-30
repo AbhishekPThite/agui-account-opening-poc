@@ -14,7 +14,7 @@ import { WidgetRendererComponent } from './widgets/widget-renderer.component';
   templateUrl: './account-opening-agent.component.html'
 })
 export class AccountOpeningAgentComponent implements AfterViewChecked {
-  prompt = signal('Open a joint brokerage account for Alex Morgan and Jordan Morgan. Enable margin, add the existing client profile, and prepare the application for review.');
+  prompt = signal('');
   conversationText = signal('');
   readonly showRecommendedAction = signal(true);
   readonly mobilePanel = signal<'chat' | 'application'>('chat');
