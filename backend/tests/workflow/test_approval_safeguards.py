@@ -29,6 +29,7 @@ class ApprovalSafeguardTests(unittest.TestCase):
         self.assertEqual(result["review_action"], "EDIT")
         self.assertEqual(result["draft_idempotency_key"], "")
         self.assertEqual(result["application"], {})
+        self.assertEqual(result["requested_section"], "SUMMARY")
 
     def test_review_edit_supports_margin_option_and_synchronizes_product(self):
         state = {
