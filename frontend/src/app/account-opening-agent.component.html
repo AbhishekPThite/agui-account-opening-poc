@@ -79,9 +79,7 @@
             (ngModelChange)="conversationText.set($event)"
             (keydown.control.enter)="sendJourneyMessage()"
             (keydown.meta.enter)="sendJourneyMessage()"
-            [placeholder]="pendingInterruptId()
-              ? 'Ask for a change or clarification before confirming…'
-              : 'Add information, ask a question or request a change…'"></textarea>
+            placeholder=""></textarea>
           <div class="composer-footer">
             <span class="hint">Enter details in chat or use the manual form on the right.</span>
             <button type="button" class="primary" (click)="sendJourneyMessage()"
