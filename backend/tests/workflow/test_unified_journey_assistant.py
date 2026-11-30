@@ -122,5 +122,40 @@ class UnifiedJourneyAssistantTests(unittest.TestCase):
         self.assertIn("does not approve", result["messages"][0].content)
 
 
+    def test_dashboard_conversation_can_capture_joint_owner_and_risk_details(self):
+        state = {
+            "messages": [HumanMessage(content=(
+                "Jordan Morgan is tax resident in Singapore. The client's objectives are growth, "
+                "time horizon is over ten years, liquidity needs are low and risk tolerance is moderate."
+            ))],
+            "ui": {"widgetId": "APPLICATION_DASHBOARD"},
+            "product_type": "BROKERAGE",
+            "ownership": "JOINT",
+            "client_profile": {"displayName": "Alex Morgan"},
+        }
+        with patch("workflow.nodes.model", object()), patch(
+            "workflow.nodes.extract_account_request",
+            new=AsyncMock(return_value={"joint_owner_tax_residency": "Singapore"}),
+        ), patch(
+            "workflow.nodes.extract_risk_assessment",
+            new=AsyncMock(return_value={
+                "investmentObjectives": "GROWTH",
+                "investmentTimeHorizon": "OVER_10_YEARS",
+                "liquidityNeeds": "LOW",
+                "riskTolerance": "MODERATE",
+            }),
+        ), patch(
+            "workflow.nodes.extract_product_features",
+            new=AsyncMock(return_value={}),
+        ):
+            result = asyncio.run(understand_request(state))
+
+        self.assertEqual(result["joint_owner_tax_residency"], "Singapore")
+        self.assertEqual(result["risk_assessment"]["investmentObjectives"], "GROWTH")
+        self.assertEqual(result["risk_assessment"]["investmentTimeHorizon"], "OVER_10_YEARS")
+        self.assertFalse(result["risk_assessment_completed"])
+        self.assertFalse(result["conversation_only"])
+
+
 if __name__ == "__main__":
     unittest.main()
