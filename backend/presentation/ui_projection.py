@@ -94,7 +94,7 @@ def build_execution_plan(state: AccountOpeningState) -> list[dict[str, Any]]:
                 "Joint-owner details captured and ready for the application summary."
                 if joint_data_present else
                 (
-                    f"Provide the joint-owner tax residency for {state.get('joint_owner_name')} to complete the joint registration."
+                    f"Provide the joint-owner tax residency for {state.get('joint_owner_name')} to complete the joint registration. The application summary will consolidate the information."
                     if state.get("joint_owner_name") and not state.get("joint_owner_tax_residency")
                     else "Provide the joint owner's full name and tax residency to complete the joint registration."
                     if not state.get("joint_owner_name") and not state.get("joint_owner_tax_residency")
