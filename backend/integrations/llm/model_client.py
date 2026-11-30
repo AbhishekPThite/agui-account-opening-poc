@@ -167,9 +167,9 @@ async def extract_account_request(user_text: str) -> dict[str, Any]:
     # be silently copied into joint_owner_name.
     import re
     explicit_joint_owner = re.search(
-        r"\\bjoint\\s+owner\\b|\\bco[- ]owner\\b|"
-        r"\\bsecond\\s+(?:account\\s+)?holder\\b|"
-        r"\\b([A-Za-z][A-Za-z .'-]+?)\\s+is\\s+(?:the\\s+)?joint\\s+owner\\b",
+        r"\bjoint\s+owner\b|\bco[- ]owner\b|"
+        r"\bsecond\s+(?:account\s+)?holder\b|"
+        r"\b([A-Za-z][A-Za-z .'-]+?)\s+is\s+(?:the\s+)?joint\s+owner\b",
         user_text,
         re.IGNORECASE,
     )
