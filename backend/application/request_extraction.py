@@ -26,20 +26,20 @@ def _extract_joint_owner_fallback(text: str) -> dict[str, str]:
 
     result: dict[str, str] = {}
     name_patterns = (
-        r"(?P<name>[A-Za-z][A-Za-z .'-]+?)\\s+(?:is|will be)\\s+(?:the\\s+)?joint owner\\b",
-        r"\\bjoint owner(?:'s)?(?: full name)?\\s*(?:is|:|-)\\s*(?P<name>[A-Za-z][A-Za-z .'-]+?)(?:[.;,]|$)",
+        r"(?P<name>[A-Za-z][A-Za-z .'-]+?)\s+(?:is|will be)\s+(?:the\s+)?joint owner\b",
+        r"\bjoint owner(?:'s)?(?: full name)?\s*(?:is|:|-)\s*(?P<name>[A-Za-z][A-Za-z .'-]+?)(?:[.;,]|$)",
     )
     for pattern in name_patterns:
         match = re.search(pattern, text, re.IGNORECASE)
         if match:
             name = match.group("name").strip(" .,-")
-            name = re.sub(r"\\s+from\\s+[A-Za-z][A-Za-z .'-]*$", "", name, flags=re.IGNORECASE).strip()
+            name = re.sub(r"\s+from\s+[A-Za-z][A-Za-z .'-]*$", "", name, flags=re.IGNORECASE).strip()
             if name:
                 result["jointOwnerName"] = name
                 break
 
     residency = re.search(
-        r"\\b(?:tax resident in|tax resident of|tax residency(?: is|:)?|tax residence(?: is|:)?)\\s+(?P<country>[A-Za-z][A-Za-z .'-]*?)(?:[.;,]|$)",
+        r"\b(?:tax resident in|tax resident of|tax residency(?: is|:)?|tax residence(?: is|:)?)\s+(?P<country>[A-Za-z][A-Za-z .'-]*?)(?:[.;,]|$)",
         text,
         re.IGNORECASE,
     )
