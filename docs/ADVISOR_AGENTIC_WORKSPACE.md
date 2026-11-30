@@ -10,12 +10,21 @@ This iteration is deliberately limited to the **Wealth Account Opening Copilot**
 
 ## Target advisor experience
 
+The interface uses a persistent two-panel layout:
+
+- **Left panel — Copilot chat:** conversation history, advisor objectives and follow-up messages, streamed agent responses, and the next recommended action.
+- **Right panel — Application workspace:** persistent client/account summary, journey completion and section statuses, manual section navigation, and the selected structured form or review widget.
+
+The advisor can switch between conversational and manual interaction without losing the chat or application context.
+
+The experience supports:
+
 1. **Advisor objective** — a natural-language request describing the desired account and outcome.
-2. **Agent response** — a concise explanation of the work the agent will perform.
-3. **Agent execution plan** — a live projection of workflow tasks and their statuses.
-4. **Advisor action** — missing information and confirmation requirements are clearly surfaced.
-5. **Flexible interaction** — the advisor can provide information conversationally or open the relevant structured form.
-6. **Application review** — once required information is complete, the existing summary and explicit review/approval flow remains in place.
+2. **Conversation history** — advisor prompts and streamed agent responses remain visible throughout the journey.
+3. **Next recommended action** — the copilot highlights the next outstanding workflow step.
+4. **Application overview** — client identity and account configuration remain visible.
+5. **Journey progress and manual navigation** — the advisor can open a section directly and use its structured form.
+6. **Application review** — the existing summary and explicit review/approval flow remains in place.
 
 The execution plan is derived from authoritative workflow state. It is not a static list of generated messages and is not yet a separate persistent task registry.
 
@@ -37,12 +46,11 @@ Advisor objective
       |
       v
 Angular Wealth Account Opening Copilot
-  |-- Objective input
-  |-- Agent response
-  |-- Workflow execution plan
-  |-- Advisor action prompts
-  |-- Existing structured form renderer
-  |-- Conversational follow-up
+  |-- LEFT: persistent conversation history
+  |-- LEFT: next recommended action
+  |-- RIGHT: application summary and progress
+  |-- RIGHT: manual section navigation
+  |-- RIGHT: existing structured form renderer
       |
       v
 AG-UI / FastAPI
@@ -105,9 +113,10 @@ Important lifecycle rules:
 
 ### Increment 1 — Copilot experience
 - Replace the generic workspace shell with the focused Wealth Account Opening Copilot.
-- Make the objective the starting point.
-- Show the agent response and execution plan in one continuous experience.
-- Keep the conversation and structured form available as alternate interaction paths.
+- Keep conversation history and the next recommended action on the left.
+- Keep application summary, journey progress and manual section navigation on the right.
+- Render the selected structured form in the right panel.
+- Preserve the advisor's ability to switch between chat and manual work without losing context.
 
 ### Increment 2 — Workflow-backed execution plan
 - Project the six initial tasks from LangGraph state.
