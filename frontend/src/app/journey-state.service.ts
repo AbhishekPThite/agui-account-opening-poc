@@ -17,6 +17,7 @@ export class JourneyStateService {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly pendingInterruptId = signal<string | null>(null);
+  private snapshotState: Record<string, unknown> = {};
 
   reset(): void {
     this.events.set([]);
@@ -24,6 +25,7 @@ export class JourneyStateService {
     this.chatMessages.set([]);
     this.uiState.set(null);
     this.pendingInterruptId.set(null);
+    this.snapshotState = {};
     this.error.set('');
     this.busy.set(false);
   }
@@ -41,7 +43,9 @@ export class JourneyStateService {
   }
 
   applySnapshot(snapshot: Record<string, unknown> | undefined): void {
-    const ui = snapshot?.['ui'];
+    if (!snapshot) return;
+    this.snapshotState = snapshot;
+    const ui = snapshot['ui'];
     if (
       ui &&
       typeof ui === 'object' &&
@@ -51,6 +55,43 @@ export class JourneyStateService {
     ) {
       this.uiState.set(ui as AgentUI);
     }
+  }
+
+  applyStateDelta(delta: unknown): void {
+    if (!Array.isArray(delta) || !delta.length) return;
+    const next = JSON.parse(JSON.stringify(this.snapshotState)) as Record<string, unknown>;
+
+    for (const patch of delta) {
+      if (!patch || typeof patch !== 'object') continue;
+      const operation = patch as { op?: string; path?: string; value?: unknown };
+      if (!operation.path || !['add', 'replace', 'remove'].includes(operation.op ?? '')) continue;
+      const segments = operation.path.split('/').slice(1).map(part =>
+        part.replace(/~1/g, '/').replace(/~0/g, '~')
+      );
+      if (!segments.length) continue;
+
+      let parent: any = next;
+      for (const segment of segments.slice(0, -1)) {
+        const key: string | number = Array.isArray(parent) ? Number(segment) : segment;
+        if (parent[key] === undefined || parent[key] === null) {
+          parent[key] = /^\\d+$/.test(segments[segments.indexOf(segment) + 1] ?? '') ? [] : {};
+        }
+        parent = parent[key];
+      }
+
+      const leaf = segments[segments.length - 1];
+      const key: string | number = Array.isArray(parent) ? (leaf === '-' ? parent.length : Number(leaf)) : leaf;
+      if (operation.op === 'remove') {
+        if (Array.isArray(parent) && typeof key === 'number') parent.splice(key, 1);
+        else delete parent[key];
+      } else if (Array.isArray(parent) && typeof key === 'number' && operation.op === 'add') {
+        parent.splice(key, 0, operation.value);
+      } else {
+        parent[key] = operation.value;
+      }
+    }
+
+    this.applySnapshot(next);
   }
 
   appendAssistantMessage(): void {
