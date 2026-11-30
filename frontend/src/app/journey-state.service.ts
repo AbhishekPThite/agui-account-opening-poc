@@ -238,7 +238,14 @@ export class JourneyStateService {
     }
 
     const status = this.uiState()?.journeyStatus;
-    const nextTask = status?.executionPlan?.find(task => task.status !== 'COMPLETED');
+    const executionPlan = status?.executionPlan ?? [];
+    // Surface the concrete missing joint-owner requirement instead of the
+    // broader account-configuration task when residency is still outstanding.
+    const jointOwnerTask = executionPlan.find(
+      task => task.id === 'CAPTURE_JOINT_OWNER' && task.status === 'ACTION_REQUIRED'
+    );
+    const nextTask = jointOwnerTask
+      ?? executionPlan.find(task => task.status !== 'COMPLETED');
     if (nextTask) {
       response += ` Next recommended action: ${nextTask.title}. ${nextTask.description}`;
     } else {
