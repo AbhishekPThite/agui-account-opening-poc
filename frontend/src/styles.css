@@ -648,3 +648,27 @@ body { overflow:hidden; }
   .copilot-chat-panel.chat-has-messages .chat-panel-heading h1 { font-size: 20px; }
   .copilot-chat-panel.chat-has-messages .chat-panel-heading p { display: none; }
 }
+
+/* Small-screen workspace tabs: keep chat and application as focused views. */
+.mobile-workspace-tabs { display:none; }
+@media (max-width: 980px) {
+  .advisor-workspace-grid { grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; }
+  .mobile-workspace-tabs {
+    display:grid; grid-template-columns:1fr 1fr; gap:4px;
+    padding:4px; border:1px solid #e0e6ed; border-radius:10px;
+    background:#e9edf2;
+  }
+  .mobile-workspace-tabs button {
+    min-height:40px; border:0; border-radius:7px; background:transparent;
+    color:#627286; font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  }
+  .mobile-workspace-tabs button.active {
+    background:#fff; color:#173f70; box-shadow:0 1px 4px rgba(20,35,55,.1);
+  }
+  .mobile-panel-hidden { display:none !important; }
+  .copilot-chat-panel { height:calc(100dvh - 92px); min-height:480px; }
+  .application-side-panel { height:auto; }
+}
+@media (max-width: 600px) {
+  .copilot-chat-panel { height:calc(100dvh - 82px); min-height:440px; }
+}
